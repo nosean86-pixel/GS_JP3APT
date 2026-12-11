@@ -1,0 +1,2464 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>제일풍경채 검단Ⅳ 전 타입(84A·84B·84C·110A·110B) 확장형 3D 시뮬레이터</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="./unit-types.js"></script>
+  <script src="./furniture-catalog.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      font-family: 'Inter', 'Noto Sans KR', sans-serif;
+      background: #0f172a;
+      color: #f8fafc;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    #viewport {
+      width: 100%;
+      height: 100%;
+      display: block;
+      touch-action: none;
+      cursor: grab;
+    }
+    #viewport.dragging-item { cursor: grabbing; }
+    #viewport.orbiting { cursor: grabbing; }
+    #viewport.hover-item { cursor: pointer; }
+    #viewport.measuring { cursor: crosshair; }
+    .glass-panel {
+      background: rgba(15, 23, 42, 0.88);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(148, 163, 184, 0.18);
+    }
+    .room-label {
+      position: absolute;
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+      background: rgba(15, 23, 42, 0.82);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      color: #f8fafc;
+      padding: 2.5px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      white-space: nowrap;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.38);
+      transition: opacity 0.2s, transform 0.15s, background 0.15s, border-color 0.15s;
+    }
+    .room-label.clickable {
+      pointer-events: auto;
+      cursor: pointer;
+      border-color: rgba(96, 165, 250, 0.55);
+    }
+    .room-label.clickable:hover {
+      background: rgba(37, 99, 235, 0.92);
+      border-color: rgba(191, 219, 254, 0.9);
+      transform: translate(-50%, -54%) scale(1.06);
+    }
+    .room-label .sub { color: #93c5fd; font-weight: 500; font-size: 10px; margin-left: 4px; }
+    .dim-label {
+      position: absolute; transform: translate(-50%, -50%); pointer-events: none;
+      background: rgba(30, 58, 138, 0.9); border: 1px solid rgba(147, 197, 253, 0.55);
+      color: #eff6ff; padding: 1px 6px; border-radius: 4px; font-size: 10px; font-weight: 600;
+      font-variant-numeric: tabular-nums; white-space: nowrap; box-shadow: 0 2px 6px rgba(0,0,0,0.35);
+    }
+    .dim-total-label {
+      position: absolute; transform: translate(-50%, -50%); pointer-events: none;
+      background: rgba(37, 99, 235, 0.95); border: 1px solid rgba(191, 219, 254, 0.75);
+      color: #ffffff; padding: 2px 8px; border-radius: 5px; font-size: 11px; font-weight: 700;
+      font-variant-numeric: tabular-nums; white-space: nowrap; box-shadow: 0 2px 8px rgba(0,0,0,0.45);
+    }
+    .ruler-badge-x {
+      position: absolute; transform: translate(-50%, -50%); pointer-events: none;
+      background: rgba(8, 145, 178, 0.94); border: 1px solid rgba(165, 243, 252, 0.85);
+      color: #ffffff; padding: 1.5px 6px; border-radius: 4px; font-size: 10px; font-weight: 700;
+      font-variant-numeric: tabular-nums; white-space: nowrap; box-shadow: 0 2px 6px rgba(0,0,0,0.45);
+    }
+    .ruler-badge-z {
+      position: absolute; transform: translate(-50%, -50%); pointer-events: none;
+      background: rgba(217, 119, 6, 0.94); border: 1px solid rgba(254, 240, 138, 0.85);
+      color: #ffffff; padding: 1.5px 6px; border-radius: 4px; font-size: 10px; font-weight: 700;
+      font-variant-numeric: tabular-nums; white-space: nowrap; box-shadow: 0 2px 6px rgba(0,0,0,0.45);
+    }
+    .measure-label {
+      position: absolute; transform: translate(-50%, -120%); pointer-events: none;
+      background: rgba(217, 119, 6, 0.96); border: 1px solid rgba(254, 243, 199, 0.85);
+      color: #ffffff; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700;
+      font-variant-numeric: tabular-nums; white-space: nowrap; box-shadow: 0 3px 10px rgba(0,0,0,0.45);
+    }
+    .custom-scroll::-webkit-scrollbar { width: 5px; height: 5px; }
+    .custom-scroll::-webkit-scrollbar-track { background: transparent; }
+    .custom-scroll::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.35); border-radius: 999px; }
+    .swatch-btn.active { outline: 2px solid #38bdf8; outline-offset: 2px; }
+    .tab-btn.active { background: rgba(56, 189, 248, 0.18); color: #38bdf8; border-color: rgba(56, 189, 248, 0.45); }
+    .mode-btn.active { background: #2563eb; color: #ffffff; border-color: #3b82f6; }
+    .type-tab-btn.active {
+      background: linear-gradient(135deg, #2563eb, #4f46e5);
+      color: #ffffff;
+      border-color: rgba(147, 197, 253, 0.75);
+      box-shadow: 0 2px 10px rgba(37, 99, 235, 0.45);
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    @media (max-width: 768px) {
+      #sidebar {
+        position: fixed; left: 0; right: 0; top: auto; bottom: 0; z-index: 50;
+        width: 100%; max-height: 68dvh; border-right: none;
+        border-top: 1px solid rgba(148, 163, 184, 0.28); border-radius: 20px 20px 0 0;
+        transform: translateY(105%); transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+        padding-bottom: env(safe-area-inset-bottom, 8px); box-shadow: 0 -10px 35px rgba(0,0,0,0.55);
+      }
+      #sidebar.open { transform: translateY(0); }
+      .room-label { font-size: 9.5px; padding: 1.5px 5px; }
+      .room-label .sub { font-size: 8.5px; }
+      .dim-label, .ruler-badge-x, .ruler-badge-z { font-size: 8.5px; padding: 1px 4px; }
+      .dim-total-label { font-size: 9.5px; padding: 1.5px 6px; }
+    }
+  </style>
+</head>
+<body class="flex flex-col h-[100dvh] w-screen overflow-hidden">
+
+  <!-- Top Navigation / HUD Bar -->
+  <header class="shrink-0 glass-panel border-b border-slate-700/60 px-2.5 md:px-3 py-1.5 flex flex-col gap-1.5 z-30">
+    <!-- Row 1: Brand + Type Tabs + Action Buttons -->
+    <div class="flex flex-wrap lg:flex-nowrap items-center justify-between gap-1.5 md:gap-2">
+      <!-- Left: Mobile Sidebar Toggle + Title -->
+      <div class="flex items-center gap-2 min-w-0">
+        <button id="btnToggleSidebar" class="md:hidden px-2.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white flex items-center gap-1 text-xs font-semibold shadow" title="가구·마감 메뉴 열기">
+          <i data-lucide="sliders-horizontal" class="w-4 h-4"></i><span>꾸미기</span>
+        </button>
+        <div class="flex items-center gap-2 min-w-0">
+          <div class="w-7 h-7 md:w-8 md:h-8 rounded-lg bg-gradient-to-br from-blue-500 to-indigo-600 hidden sm:flex items-center justify-center shrink-0 shadow">
+            <i data-lucide="building-2" class="w-4 h-4 text-white"></i>
+          </div>
+          <div class="leading-tight truncate">
+            <h1 id="headerTitle" class="text-xs sm:text-sm font-bold text-white truncate">제일풍경채 검단Ⅳ · 84A㎡ 확장형</h1>
+            <p id="headerSubtitle" class="text-[10.5px] text-slate-400 truncate hidden xl:block">전 타입 확장형 3D 인테리어 시뮬레이터</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Center: Unit Type Selector Tabs (84A / 84B / 84C / 110A / 110B) -->
+      <div id="unitTypeTabs" class="order-3 lg:order-2 w-full lg:w-auto flex items-center justify-center gap-1 bg-slate-900/80 p-1 rounded-xl border border-slate-700/75 overflow-x-auto no-scrollbar">
+        <button data-type="84A" class="type-tab-btn active px-3 py-1 rounded-lg text-xs font-bold border border-transparent whitespace-nowrap transition">84A</button>
+        <button data-type="84B" class="type-tab-btn px-3 py-1 rounded-lg text-xs font-bold text-slate-300 hover:text-white border border-transparent whitespace-nowrap transition">84B</button>
+        <button data-type="84C" class="type-tab-btn px-3 py-1 rounded-lg text-xs font-bold text-slate-300 hover:text-white border border-transparent whitespace-nowrap transition">84C</button>
+        <button data-type="110A" class="type-tab-btn px-3 py-1 rounded-lg text-xs font-bold text-slate-300 hover:text-white border border-transparent whitespace-nowrap transition">110A</button>
+        <button data-type="110B" class="type-tab-btn px-3 py-1 rounded-lg text-xs font-bold text-slate-300 hover:text-white border border-transparent whitespace-nowrap transition">110B</button>
+      </div>
+
+      <!-- Right: Quick Toggles (Photoreal + Floppy Save Link + Room Rulers + View/Tools + Reset) -->
+      <div class="order-2 lg:order-3 flex items-center gap-1 sm:gap-1.5 shrink-0">
+        <button id="btnPhotoreal" class="px-2 sm:px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-800/85 text-amber-200 border border-amber-400/40 hover:bg-amber-500/25 flex items-center gap-1 transition" title="모델하우스 기반 실사 렌더링 전환">
+          <i data-lucide="sparkles" class="w-3.5 h-3.5 text-amber-400"></i><span class="hidden sm:inline">실사화</span>
+        </button>
+        <button id="btnSaveShare" class="px-2 sm:px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600/25 text-emerald-200 border border-emerald-400/45 hover:bg-emerald-600/40 flex items-center gap-1 transition" title="현재 배치 저장 및 공유 링크 복사">
+          <i data-lucide="save" class="w-3.5 h-3.5 text-emerald-300"></i><span class="hidden sm:inline">저장</span>
+        </button>
+        <button id="btnRoomRulers" class="px-2 sm:px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-800/85 text-cyan-200 border border-cyan-400/40 hover:bg-cyan-600/30 flex items-center gap-1 transition" title="각 공간별 가로·세로 눈금자 및 상세 mm 수치 표시">
+          <i data-lucide="scaling" class="w-3.5 h-3.5 text-cyan-300"></i><span class="hidden sm:inline">눈금자</span>
+        </button>
+        <button id="btnToggleFurniture" class="px-2 py-1.5 rounded-lg text-xs font-medium bg-slate-800/85 text-slate-200 border border-slate-700 hover:bg-slate-700 flex items-center gap-1 transition" title="가구 숨기기 / 보이기">
+          <i data-lucide="eye-off" class="w-3.5 h-3.5 text-sky-300"></i><span id="furnVisLabel" class="hidden xl:inline">가구숨김</span>
+        </button>
+        <button id="btnBlueprintDims" class="px-2 py-1.5 rounded-lg text-xs font-medium bg-slate-800/85 text-teal-200 border border-teal-500/40 hover:bg-teal-600/30 flex items-center gap-1 transition" title="2D 도면 상세치수 보기">
+          <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5 text-teal-300"></i><span class="hidden xl:inline">도면</span>
+        </button>
+        <button id="btnMeasure" class="px-2 py-1.5 rounded-lg text-xs font-medium bg-slate-800/80 text-slate-200 border border-slate-700 hover:bg-slate-700 flex items-center gap-1 transition" title="자유 두 점 거리 측정 (줄자)">
+          <i data-lucide="pencil-ruler" class="w-3.5 h-3.5 text-amber-400"></i><span class="hidden 2xl:inline">줄자</span>
+        </button>
+        <button id="btnCycleLight" class="hidden md:flex px-2 py-1.5 rounded-lg text-xs font-medium bg-slate-800/80 text-slate-200 border border-slate-700 hover:bg-slate-700 items-center gap-1 transition" title="조명 시간대 변경">
+          <i data-lucide="sun" class="w-3.5 h-3.5 text-amber-400"></i><span id="lightLabel" class="hidden 2xl:inline">낮</span>
+        </button>
+        <button id="btnFullReset" class="px-2 py-1.5 rounded-lg text-xs font-medium bg-slate-800/85 text-rose-200 border border-rose-500/35 hover:bg-rose-600/30 flex items-center gap-1 transition" title="현재 타입 배치와 모든 설정을 초기 기본값으로 복원">
+          <i data-lucide="rotate-ccw" class="w-3.5 h-3.5 text-rose-400"></i><span class="hidden sm:inline">초기화</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Row 2: View Mode Bar (3D 풀뷰 / 컷어웨이 / 2D 평면 / 1인칭) + Compact Type Info -->
+    <div class="flex items-center justify-between gap-2">
+      <div class="w-full md:w-auto grid grid-cols-4 md:flex items-center gap-1 bg-slate-900/75 p-0.5 rounded-xl border border-slate-700/70">
+        <button id="btnViewFull" class="mode-btn active px-2.5 py-1 rounded-lg text-[11px] font-medium border border-transparent flex items-center justify-center gap-1 whitespace-nowrap transition">
+          <i data-lucide="box" class="w-3.5 h-3.5"></i><span>3D 풀뷰</span>
+        </button>
+        <button id="btnViewCutaway" class="mode-btn px-2.5 py-1 rounded-lg text-[11px] font-medium text-slate-300 hover:text-white border border-transparent flex items-center justify-center gap-1 whitespace-nowrap transition">
+          <i data-lucide="layers" class="w-3.5 h-3.5"></i><span>컷어웨이</span>
+        </button>
+        <button id="btnViewTop" class="mode-btn px-2.5 py-1 rounded-lg text-[11px] font-medium text-slate-300 hover:text-white border border-transparent flex items-center justify-center gap-1 whitespace-nowrap transition">
+          <i data-lucide="map" class="w-3.5 h-3.5"></i><span>2D 평면</span>
+        </button>
+        <button id="btnViewFP" class="mode-btn px-2.5 py-1 rounded-lg text-[11px] font-medium text-slate-300 hover:text-white border border-transparent flex items-center justify-center gap-1 whitespace-nowrap transition">
+          <i data-lucide="footprints" class="w-3.5 h-3.5"></i><span>1인칭</span>
+        </button>
+      </div>
+      <div class="hidden md:flex items-center gap-2 text-[11px] text-slate-400">
+        <button id="btnToggleLabels" class="px-2 py-1 rounded-lg bg-blue-600/20 text-blue-300 border border-blue-500/35 hover:bg-blue-600/35 flex items-center gap-1 transition" title="외곽 치수/실명 표시 전환">
+          <i data-lucide="ruler" class="w-3 h-3"></i><span>치수</span><span id="dimModeLabel" class="text-[10px] opacity-85">(전체+부분)</span>
+        </button>
+        <button id="btnToggleSnap" class="px-2 py-1 rounded-lg bg-blue-600/20 text-blue-300 border border-blue-500/35 hover:bg-blue-600/35 flex items-center gap-1 transition" title="10cm 그리드 스냅">
+          <i data-lucide="grid" class="w-3 h-3"></i><span>스냅</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <div class="flex flex-1 min-h-0 relative overflow-hidden">
+    <div id="mobileBackdrop" class="hidden md:hidden fixed inset-0 bg-black/50 backdrop-blur-[2px] z-40"></div>
+
+    <!-- Left Sidebar -->
+    <aside id="sidebar" class="w-72 lg:w-80 shrink-0 glass-panel border-r border-slate-700/60 flex flex-col min-h-0 z-20">
+      <div class="md:hidden flex items-center justify-between px-4 pt-2.5 pb-1 shrink-0">
+        <span class="text-xs font-bold text-slate-200">인테리어 도구</span>
+        <div class="w-10 h-1 rounded-full bg-slate-600"></div>
+        <button id="btnCloseSidebar" class="p-1.5 rounded-lg bg-slate-800 text-slate-300 hover:text-white" title="닫기">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+      <!-- Sidebar Tabs -->
+      <div class="grid grid-cols-3 gap-1 p-2 border-b border-slate-700/60 shrink-0">
+        <button data-tab="furniture" class="tab-btn active py-2 rounded-lg text-xs font-semibold border border-transparent flex items-center justify-center gap-1 transition">
+          <i data-lucide="armchair" class="w-3.5 h-3.5"></i><span>가구·가전</span>
+        </button>
+        <button data-tab="finishes" class="tab-btn py-2 rounded-lg text-xs font-semibold text-slate-400 hover:text-slate-200 border border-transparent flex items-center justify-center gap-1 transition">
+          <i data-lucide="palette" class="w-3.5 h-3.5"></i><span>마감·조명</span>
+        </button>
+        <button data-tab="rooms" class="tab-btn py-2 rounded-lg text-xs font-semibold text-slate-400 hover:text-slate-200 border border-transparent flex items-center justify-center gap-1 transition">
+          <i data-lucide="compass" class="w-3.5 h-3.5"></i><span>공간·도면</span>
+        </button>
+      </div>
+
+      <!-- Tab 1: Furniture & Real-Brand Appliances Catalog -->
+      <div id="tab-furniture" class="flex-1 overflow-y-auto custom-scroll p-3 space-y-3">
+        <div id="furnEditNotice" class="p-2 rounded-xl bg-sky-500/15 border border-sky-400/35 text-[11px] text-sky-200 leading-snug">
+          <b>자유 배치 모드:</b> 가구·가전을 클릭해 바로 배치하고, 3D 화면에서 <b>클릭·드래그</b>해 이동·회전하세요.
+        </div>
+
+        <!-- Quick Bundle Presets -->
+        <div class="space-y-1.5">
+          <span class="text-[11px] font-bold text-amber-300 flex items-center gap-1">
+            <i data-lucide="package-plus" class="w-3.5 h-3.5"></i>인기 세트 프리셋 (원클릭 추가)
+          </span>
+          <div id="bundlePresetBar" class="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5"></div>
+        </div>
+
+        <!-- Search -->
+        <div class="relative">
+          <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+          <input id="furnSearchInput" type="text" placeholder="브랜드·품목 검색 (삼성, LG, 로보락, 소파)" class="w-full pl-8 pr-3 py-1.5 rounded-lg bg-slate-900/80 border border-slate-700/80 text-xs text-slate-100 placeholder-slate-500 focus:outline-none focus:border-blue-500" />
+        </div>
+
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-semibold text-slate-300">품목별 카테고리 (클릭 배치)</span>
+          <span id="itemCountBadge" class="text-[11px] px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700">0개 배치됨</span>
+        </div>
+
+        <div id="catFilterBar" class="flex flex-wrap gap-1"></div>
+        <div id="furnitureCatalogGrid" class="space-y-3"></div>
+      </div>
+
+      <!-- Tab 2: Finishes & Lighting -->
+      <div id="tab-finishes" class="hidden flex-1 overflow-y-auto custom-scroll p-3 space-y-4">
+        <div>
+          <h3 class="text-xs font-semibold text-slate-300 mb-2 flex items-center gap-1.5"><i data-lucide="grid-3x3" class="w-3.5 h-3.5 text-blue-400"></i>바닥재 (거실·침실)</h3>
+          <div id="floorFinishGrid" class="grid grid-cols-2 gap-2"></div>
+        </div>
+        <div>
+          <h3 class="text-xs font-semibold text-slate-300 mb-2 flex items-center gap-1.5"><i data-lucide="paint-roller" class="w-3.5 h-3.5 text-blue-400"></i>기본 벽지 톤</h3>
+          <div id="wallFinishGrid" class="grid grid-cols-2 gap-2"></div>
+        </div>
+        <div>
+          <h3 class="text-xs font-semibold text-slate-300 mb-2 flex items-center gap-1.5"><i data-lucide="sparkles" class="w-3.5 h-3.5 text-blue-400"></i>거실 아트월 마감</h3>
+          <div id="artWallGrid" class="grid grid-cols-2 gap-2"></div>
+        </div>
+        <div>
+          <h3 class="text-xs font-semibold text-slate-300 mb-2 flex items-center gap-1.5"><i data-lucide="sun-moon" class="w-3.5 h-3.5 text-amber-400"></i>채광 및 간접조명 모드</h3>
+          <div class="grid grid-cols-3 gap-1.5">
+            <button data-light="day" class="light-preset-btn py-2 rounded-lg text-xs font-medium bg-blue-600 text-white border border-blue-500">낮 채광</button>
+            <button data-light="sunset" class="light-preset-btn py-2 rounded-lg text-xs font-medium bg-slate-800 text-slate-300 border border-slate-700 hover:bg-slate-700">노을빛</button>
+            <button data-light="night" class="light-preset-btn py-2 rounded-lg text-xs font-medium bg-slate-800 text-slate-300 border border-slate-700 hover:bg-slate-700">밤 무드등</button>
+          </div>
+          <label class="mt-2.5 flex items-center justify-between text-xs text-slate-300 bg-slate-800/60 px-3 py-2 rounded-lg border border-slate-700/60 cursor-pointer">
+            <span>우물천장·가구 간접 LED</span>
+            <input id="chkIndirectLED" type="checkbox" checked class="accent-blue-500 w-4 h-4" />
+          </label>
+        </div>
+      </div>
+
+      <!-- Tab 3: Rooms, Floorplan Specs & Save/Load -->
+      <div id="tab-rooms" class="hidden flex-1 overflow-y-auto custom-scroll p-3 space-y-4">
+        <div>
+          <h3 class="text-xs font-semibold text-slate-300 mb-2 flex items-center gap-1.5"><i data-lucide="camera" class="w-3.5 h-3.5 text-blue-400"></i>공간별 퀵 카메라 이동</h3>
+          <div id="roomPresetGrid" class="grid grid-cols-2 gap-1.5"></div>
+        </div>
+        <div>
+          <h3 class="text-xs font-semibold text-slate-300 mb-2 flex items-center gap-1.5"><i data-lucide="sliders" class="w-3.5 h-3.5 text-blue-400"></i>구조 표시 옵션</h3>
+          <div class="space-y-1.5">
+            <label class="flex items-center justify-between text-xs text-slate-300 bg-slate-800/60 px-3 py-2 rounded-lg border border-slate-700/60 cursor-pointer">
+              <span>공간별 가로·세로 눈금자 표시</span>
+              <input id="chkRoomRulers" type="checkbox" class="accent-cyan-400 w-4 h-4" />
+            </label>
+            <label class="flex items-center justify-between text-xs text-slate-300 bg-slate-800/60 px-3 py-2 rounded-lg border border-slate-700/60 cursor-pointer">
+              <span>천장 & 우물천장 표시</span>
+              <input id="chkCeiling" type="checkbox" class="accent-blue-500 w-4 h-4" />
+            </label>
+            <label class="flex items-center justify-between text-xs text-slate-300 bg-slate-800/60 px-3 py-2 rounded-lg border border-slate-700/60 cursor-pointer">
+              <span>도면 치수선 & 실명 라벨</span>
+              <input id="chkLabels" type="checkbox" checked class="accent-blue-500 w-4 h-4" />
+            </label>
+            <div class="grid grid-cols-3 gap-1 pt-0.5">
+              <button data-dim="all" class="dim-mode-btn py-1.5 rounded-lg text-[11px] font-semibold bg-blue-600 text-white border border-blue-500 transition">전체+부분</button>
+              <button data-dim="overall" class="dim-mode-btn py-1.5 rounded-lg text-[11px] font-medium bg-slate-800 text-slate-300 border border-slate-700 hover:bg-slate-700 transition">전체 외곽</button>
+              <button data-dim="off" class="dim-mode-btn py-1.5 rounded-lg text-[11px] font-medium bg-slate-800 text-slate-300 border border-slate-700 hover:bg-slate-700 transition">숨기기</button>
+            </div>
+            <label class="flex items-center justify-between text-xs text-slate-300 bg-slate-800/60 px-3 py-2 rounded-lg border border-slate-700/60 cursor-pointer">
+              <span>10cm 그리드 스냅</span>
+              <input id="chkSnap" type="checkbox" checked class="accent-blue-500 w-4 h-4" />
+            </label>
+            <label class="flex items-center justify-between text-xs text-slate-300 bg-slate-800/60 px-3 py-2 rounded-lg border border-slate-700/60 cursor-pointer">
+              <span>좌우 대칭 라인 반전</span>
+              <input id="chkMirror" type="checkbox" class="accent-blue-500 w-4 h-4" />
+            </label>
+          </div>
+        </div>
+        <div>
+          <h3 class="text-xs font-semibold text-slate-300 mb-2 flex items-center gap-1.5"><i data-lucide="wand-2" class="w-3.5 h-3.5 text-blue-400"></i>배치 저장 & 프리셋</h3>
+          <div class="grid grid-cols-2 gap-1.5">
+            <button id="btnResetModelHouse" class="py-2 px-2.5 rounded-lg text-xs font-medium bg-indigo-600/80 hover:bg-indigo-600 text-white flex items-center justify-center gap-1 transition">
+              <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>기본 가구 복원
+            </button>
+            <button id="btnClearFurniture" class="py-2 px-2.5 rounded-lg text-xs font-medium bg-rose-600/25 hover:bg-rose-600/40 text-rose-300 border border-rose-500/30 flex items-center justify-center gap-1 transition">
+              <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>빈 집 비우기
+            </button>
+            <button id="btnExportJSON" class="py-2 px-2.5 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 flex items-center justify-center gap-1 transition">
+              <i data-lucide="download" class="w-3.5 h-3.5"></i>JSON 내보내기
+            </button>
+            <button id="btnImportJSON" class="py-2 px-2.5 rounded-lg text-xs font-medium bg-slate-800 hover:bg-slate-700 text-slate-200 border border-slate-700 flex items-center justify-center gap-1 transition">
+              <i data-lucide="upload" class="w-3.5 h-3.5"></i>JSON 불러오기
+            </button>
+          </div>
+          <button id="btnShareLinkSidebar" class="mt-1.5 w-full py-2 px-2.5 rounded-lg text-xs font-semibold bg-emerald-600/25 hover:bg-emerald-600/40 text-emerald-200 border border-emerald-500/40 flex items-center justify-center gap-1.5 transition">
+            <i data-lucide="save" class="w-3.5 h-3.5"></i>현재 배치 저장 & 공유 링크 복사
+          </button>
+          <button id="btnFullResetSidebar" class="mt-1.5 w-full py-2 px-2.5 rounded-lg text-xs font-semibold bg-rose-600/20 hover:bg-rose-600/35 text-rose-200 border border-rose-500/35 flex items-center justify-center gap-1.5 transition">
+            <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>전체 기본값 초기화 (배치+모든 설정)
+          </button>
+          <input id="fileImportInput" type="file" accept=".json" class="hidden" />
+        </div>
+
+        <!-- Architectural Spec Summary & Room Dim Table -->
+        <div class="p-2.5 rounded-xl bg-slate-900/75 border border-slate-700/60 text-[11px] space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="font-bold text-slate-100 flex items-center gap-1.5"><i data-lucide="ruler" class="w-3.5 h-3.5 text-teal-400"></i><span id="specTableTitle">84A㎡ 실측 치수표</span></span>
+            <span class="text-[10px] text-slate-400">단위: mm</span>
+          </div>
+          <div id="specCardsGrid" class="grid grid-cols-2 gap-1.5 text-[10.5px]"></div>
+          <div class="text-[10px] text-slate-400">항목을 클릭하면 해당 공간으로 카메라가 이동합니다</div>
+          <div id="roomDimTable" class="space-y-1 max-h-56 overflow-y-auto custom-scroll pr-0.5"></div>
+        </div>
+      </div>
+
+      <!-- Footer Hint -->
+      <div class="p-2.5 border-t border-slate-700/60 text-[11px] text-slate-400 flex items-center justify-between shrink-0 bg-slate-900/50">
+        <span class="hidden md:inline">드래그: 회전 · 우클릭: 이동 · 휠: 줌</span>
+        <span class="md:hidden">1손가락: 회전/이동 · 2손가락: 줌</span>
+        <span class="text-blue-400 font-medium hidden md:inline">R: 회전</span>
+      </div>
+    </aside>
+
+    <!-- 3D Viewport Container -->
+    <main id="viewportContainer" class="flex-1 relative min-w-0 min-h-0 bg-slate-950 overflow-hidden">
+      <canvas id="viewport"></canvas>
+      <div id="labelsLayer" class="absolute inset-0 pointer-events-none overflow-hidden z-10"></div>
+
+      <!-- Quick Room Jump Bar -->
+      <div id="quickRoomBar" class="absolute top-2.5 left-1/2 -translate-x-1/2 max-w-[94%] glass-panel px-1.5 py-1 rounded-full flex items-center gap-1 overflow-x-auto no-scrollbar shadow-lg z-20 border border-slate-700/70"></div>
+
+      <!-- Active Unit Badge -->
+      <div id="unitOrientationBadge" class="hidden sm:flex absolute top-3 right-3 glass-panel px-2.5 py-1 rounded-full text-[10.5px] font-semibold text-slate-200 items-center gap-1.5 z-20 pointer-events-none border border-slate-700/60">
+        <span class="w-1.5 h-1.5 rounded-full bg-amber-400"></span>
+        <span id="unitBadgeText">84A 확장형 · 4Bay</span>
+      </div>
+
+      <!-- Room Rulers Legend Banner -->
+      <div id="rulerLegendBanner" class="hidden absolute top-14 left-1/2 -translate-x-1/2 max-w-[94%] glass-panel px-3 py-1 rounded-full text-[11px] text-slate-100 flex items-center gap-2.5 shadow-lg z-20 border border-cyan-400/45">
+        <span class="flex items-center gap-1 text-cyan-300 font-bold"><span class="w-2.5 h-1 rounded bg-cyan-400 inline-block"></span>가로(↔)</span>
+        <span class="flex items-center gap-1 text-amber-300 font-bold"><span class="w-2.5 h-1 rounded bg-amber-400 inline-block"></span>세로(↕)</span>
+        <span class="text-slate-300 text-[10px]">눈금: 500mm / 1,000mm</span>
+        <button id="btnCloseRulers" class="px-2 py-0.5 rounded-full bg-slate-700 hover:bg-slate-600 text-slate-200 text-[10px] font-medium">끄기</button>
+      </div>
+
+      <!-- First-Person Hint Banner -->
+      <div id="fpBanner" class="hidden absolute top-14 left-1/2 -translate-x-1/2 max-w-[94%] glass-panel px-3 py-1.5 rounded-2xl md:rounded-full text-[11px] md:text-xs text-slate-100 flex flex-wrap items-center justify-center gap-2 shadow-lg z-20">
+        <span class="flex items-center gap-1"><i data-lucide="footprints" class="w-3.5 h-3.5 text-blue-400"></i><b>1인칭</b></span>
+        <span class="text-slate-400 hidden sm:inline">WASD/방향키 이동 · 드래그 둘러보기</span>
+        <button id="btnExitFP" class="px-2 py-0.5 rounded bg-blue-600 hover:bg-blue-500 text-white text-[11px] font-medium">나가기</button>
+      </div>
+
+      <!-- Focused Room Banner -->
+      <div id="focusRoomBanner" class="hidden absolute top-14 left-1/2 -translate-x-1/2 max-w-[95%] glass-panel px-3.5 py-1.5 rounded-2xl md:rounded-full text-[11px] md:text-xs text-slate-100 flex flex-wrap items-center justify-center gap-2 shadow-xl z-20 border border-sky-400/50">
+        <span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-sky-400 animate-pulse"></span><b id="focusRoomTitle">거실 집중 보기</b></span>
+        <button id="btnToggleIsolate" class="px-2 py-0.5 rounded-full bg-slate-700 hover:bg-slate-600 text-sky-200 text-[11px] font-medium border border-sky-400/40">이 공간만 격리</button>
+        <button id="btnExitFocusRoom" class="px-2.5 py-0.5 rounded-full bg-blue-600 hover:bg-blue-500 text-white text-[11px] font-semibold">전체 보기</button>
+      </div>
+
+      <!-- Tape Measure Banner -->
+      <div id="measureBanner" class="hidden absolute top-14 left-1/2 -translate-x-1/2 max-w-[94%] glass-panel px-3 py-1.5 rounded-2xl md:rounded-full text-[11px] md:text-xs text-slate-100 flex flex-wrap items-center justify-center gap-2 shadow-lg z-20 border border-amber-400/40">
+        <span class="flex items-center gap-1"><i data-lucide="pencil-ruler" class="w-3.5 h-3.5 text-amber-400"></i><b>줄자</b></span>
+        <span id="measureStatus" class="text-amber-200 truncate">시작점을 클릭하세요</span>
+        <button id="btnClearMeasures" class="px-2 py-0.5 rounded bg-slate-700 hover:bg-slate-600 text-slate-200 text-[11px] font-medium">지우기</button>
+        <button id="btnExitMeasure" class="px-2 py-0.5 rounded bg-amber-600 hover:bg-amber-500 text-white text-[11px] font-medium">완료</button>
+      </div>
+
+      <!-- Zoom Controls -->
+      <div id="touchZoomBar" class="absolute bottom-4 left-3 flex flex-col gap-1.5 z-20">
+        <button id="btnZoomIn" class="w-10 h-10 rounded-xl glass-panel hover:bg-slate-700/90 text-slate-100 flex items-center justify-center shadow-lg active:scale-95 transition" title="확대"><i data-lucide="plus" class="w-4 h-4"></i></button>
+        <button id="btnZoomOut" class="w-10 h-10 rounded-xl glass-panel hover:bg-slate-700/90 text-slate-100 flex items-center justify-center shadow-lg active:scale-95 transition" title="축소"><i data-lucide="minus" class="w-4 h-4"></i></button>
+        <button id="btnResetCam" class="w-10 h-10 rounded-xl glass-panel hover:bg-slate-700/90 text-blue-300 flex items-center justify-center shadow-lg active:scale-95 transition" title="전체 보기"><i data-lucide="maximize-2" class="w-4 h-4"></i></button>
+      </div>
+
+      <!-- Mobile FP D-Pad -->
+      <div id="fpTouchPad" class="hidden absolute bottom-5 right-4 grid grid-cols-3 gap-1.5 z-20">
+        <div></div>
+        <button data-fpdir="up" class="fp-dir-btn w-11 h-11 rounded-xl glass-panel active:bg-blue-600 text-white flex items-center justify-center shadow-lg"><i data-lucide="chevron-up" class="w-5 h-5"></i></button>
+        <div></div>
+        <button data-fpdir="left" class="fp-dir-btn w-11 h-11 rounded-xl glass-panel active:bg-blue-600 text-white flex items-center justify-center shadow-lg"><i data-lucide="chevron-left" class="w-5 h-5"></i></button>
+        <button data-fpdir="down" class="fp-dir-btn w-11 h-11 rounded-xl glass-panel active:bg-blue-600 text-white flex items-center justify-center shadow-lg"><i data-lucide="chevron-down" class="w-5 h-5"></i></button>
+        <button data-fpdir="right" class="fp-dir-btn w-11 h-11 rounded-xl glass-panel active:bg-blue-600 text-white flex items-center justify-center shadow-lg"><i data-lucide="chevron-right" class="w-5 h-5"></i></button>
+      </div>
+
+      <!-- Selected Furniture Floating Inspector -->
+      <div id="selectionPanel" class="hidden absolute left-2.5 right-2.5 bottom-2.5 md:left-auto md:bottom-4 md:right-4 md:w-72 glass-panel rounded-2xl p-3 md:p-3.5 shadow-2xl z-30 space-y-2.5 border border-blue-500/35">
+        <div class="flex items-start justify-between gap-2">
+          <div class="min-w-0">
+            <div class="flex items-center gap-1.5">
+              <span class="w-2 h-2 rounded-full bg-blue-400 animate-pulse"></span>
+              <h4 id="selName" class="text-sm font-bold text-white truncate">가구 이름</h4>
+            </div>
+            <p id="selDims" class="text-[11px] text-blue-300 font-medium mt-0.5">280 × 100 × 80 cm</p>
+          </div>
+          <button id="btnDeselect" class="p-1 rounded-lg hover:bg-slate-700/80 text-slate-400 hover:text-white"><i data-lucide="x" class="w-4 h-4"></i></button>
+        </div>
+        <div class="grid grid-cols-4 gap-1.5">
+          <button id="btnRotLeft" class="py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-slate-200 flex items-center justify-center gap-1 border border-slate-700" title="-15도"><i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>15°</button>
+          <button id="btnRot90" class="py-1.5 rounded-lg bg-blue-600/80 hover:bg-blue-600 text-xs text-white font-medium flex items-center justify-center gap-1" title="90도 (R)"><i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>90°</button>
+          <button id="btnDuplicate" class="py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-slate-200 flex items-center justify-center border border-slate-700" title="복제"><i data-lucide="copy" class="w-3.5 h-3.5"></i></button>
+          <button id="btnDeleteItem" class="py-1.5 rounded-lg bg-rose-600/25 hover:bg-rose-600/45 text-xs text-rose-300 flex items-center justify-center border border-rose-500/35" title="삭제 (Del)"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+        </div>
+        <div class="space-y-1.5 bg-slate-900/60 p-2.5 rounded-xl border border-slate-700/50">
+          <div class="flex items-center justify-between text-[11px]">
+            <span class="text-slate-400">가로 크기</span>
+            <div class="flex items-center gap-1">
+              <input id="inputWidthCm" type="number" min="20" max="500" step="5" class="w-14 px-1.5 py-0.5 rounded bg-slate-800 border border-slate-600 text-right text-slate-100 text-[11px] font-semibold tabular-nums" />
+              <span class="text-slate-400">cm</span>
+              <span id="valScaleX" class="text-[10px] text-slate-500 ml-0.5">100%</span>
+            </div>
+          </div>
+          <input id="sliderScaleX" type="range" min="40" max="200" value="100" class="w-full accent-blue-500 h-1.5 bg-slate-700 rounded-lg cursor-pointer" />
+          <div class="flex items-center justify-between text-[11px] pt-1">
+            <span class="text-slate-400">깊이 크기</span>
+            <div class="flex items-center gap-1">
+              <input id="inputDepthCm" type="number" min="20" max="400" step="5" class="w-14 px-1.5 py-0.5 rounded bg-slate-800 border border-slate-600 text-right text-slate-100 text-[11px] font-semibold tabular-nums" />
+              <span class="text-slate-400">cm</span>
+              <span id="valScaleZ" class="text-[10px] text-slate-500 ml-0.5">100%</span>
+            </div>
+          </div>
+          <input id="sliderScaleZ" type="range" min="40" max="200" value="100" class="w-full accent-blue-500 h-1.5 bg-slate-700 rounded-lg cursor-pointer" />
+        </div>
+        <div>
+          <div class="text-[11px] text-slate-400 mb-1.5">색상 변경</div>
+          <div id="itemColorSwatches" class="flex flex-wrap gap-2"></div>
+        </div>
+        <p class="text-[10px] text-sky-300 text-center font-medium">드래그 이동 · R키 90° 회전 · Del키 삭제</p>
+      </div>
+
+      <!-- Photoreal Photo-Zone Bar -->
+      <div id="photoZoneBar" class="hidden absolute bottom-4 left-1/2 -translate-x-1/2 max-w-[94%] glass-panel px-2 py-1.5 rounded-2xl md:rounded-full flex items-center gap-1 overflow-x-auto no-scrollbar shadow-2xl z-20 border border-amber-400/45">
+        <span class="px-2 text-[11px] font-bold text-amber-300 whitespace-nowrap flex items-center gap-1"><i data-lucide="camera" class="w-3.5 h-3.5"></i>모델하우스 포토존</span>
+        <div id="photoZoneBtns" class="flex items-center gap-1"></div>
+      </div>
+
+      <!-- Toast -->
+      <div id="toast" class="pointer-events-none opacity-0 transition-opacity duration-300 absolute bottom-5 left-1/2 -translate-x-1/2 glass-panel px-4 py-2 rounded-full text-xs font-medium text-white shadow-xl z-40"></div>
+    </main>
+  </div>
+
+<script>
+(() => {
+  'use strict';
+
+  const UNIT_TYPES = window.UNIT_TYPES;
+  let currentTypeId = '84A';
+  let U = UNIT_TYPES[currentTypeId];
+  const px = (x) => x - U.cx;
+  const pz = (z) => z - U.cz;
+
+  // =========================================================================
+  // 1. THREE.JS SCENE, RENDERER & CORE LIGHTS
+  // =========================================================================
+  const canvas = document.getElementById('viewport');
+  const container = document.getElementById('viewportContainer');
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.outputEncoding = THREE.sRGBEncoding;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.08;
+
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x0f172a);
+  const camera = new THREE.PerspectiveCamera(44, 1, 0.1, 260);
+
+  const hemiLight = new THREE.HemisphereLight(0xf8fafc, 0x94a3b8, 0.72);
+  hemiLight.position.set(0, 16, 0);
+  scene.add(hemiLight);
+
+  const sunLight = new THREE.DirectionalLight(0xfff7ed, 0.95);
+  sunLight.position.set(6.5, 16, 15.5);
+  sunLight.castShadow = true;
+  sunLight.shadow.mapSize.width = 2048;
+  sunLight.shadow.mapSize.height = 2048;
+  sunLight.shadow.camera.near = 1;
+  sunLight.shadow.camera.far = 45;
+  const sd = 14.5;
+  sunLight.shadow.camera.left = -sd; sunLight.shadow.camera.right = sd;
+  sunLight.shadow.camera.top = sd; sunLight.shadow.camera.bottom = -sd;
+  sunLight.shadow.bias = -0.0005;
+  scene.add(sunLight);
+
+  const fillLight = new THREE.DirectionalLight(0xe0f2fe, 0.35);
+  fillLight.position.set(-10, 12, -10);
+  scene.add(fillLight);
+
+  const basePlate = new THREE.Mesh(
+    new THREE.BoxGeometry(28, 0.2, 26),
+    new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.95 })
+  );
+  basePlate.position.set(0, -0.15, 0);
+  basePlate.receiveShadow = true;
+  scene.add(basePlate);
+
+  // =========================================================================
+  // 2. PROCEDURAL PBR TEXTURES & SHARED MATERIALS
+  // =========================================================================
+  function makeWoodBumpTexture(plankLines = true) {
+    const c = document.createElement('canvas'); c.width = 512; c.height = 512;
+    const ctx = c.getContext('2d'); ctx.fillStyle = '#808080'; ctx.fillRect(0, 0, 512, 512);
+    for (let i = 0; i < 420; i++) {
+      const v = 115 + Math.floor(Math.random() * 26);
+      ctx.fillStyle = `rgb(${v},${v},${v})`; ctx.fillRect(0, Math.random() * 512, 512, 1 + Math.random() * 1.8);
+    }
+    if (plankLines) {
+      const ph = 64; ctx.strokeStyle = '#383838'; ctx.lineWidth = 2;
+      for (let p = 0; p < 8; p++) {
+        const y = p * ph; ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(512, y); ctx.stroke();
+        const jx = ((p * 173) % 420) + 46; ctx.beginPath(); ctx.moveTo(jx, y); ctx.lineTo(jx, y + ph); ctx.stroke();
+      }
+    }
+    const tex = new THREE.CanvasTexture(c); tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(4.5, 4.5); return tex;
+  }
+  function makeWallPlasterBump() {
+    const c = document.createElement('canvas'); c.width = 256; c.height = 256;
+    const ctx = c.getContext('2d'); const img = ctx.createImageData(256, 256);
+    for (let i = 0; i < img.data.length; i += 4) { const v = 122 + Math.floor(Math.random() * 12); img.data[i] = img.data[i+1] = img.data[i+2] = v; img.data[i+3] = 255; }
+    ctx.putImageData(img, 0, 0);
+    const tex = new THREE.CanvasTexture(c); tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(6, 3); return tex;
+  }
+  function makeContactShadowTexture() {
+    const c = document.createElement('canvas'); c.width = 128; c.height = 128;
+    const ctx = c.getContext('2d'); const g = ctx.createRadialGradient(64, 64, 12, 64, 64, 62);
+    g.addColorStop(0.0, 'rgba(15, 23, 42, 0.34)'); g.addColorStop(0.55, 'rgba(15, 23, 42, 0.16)'); g.addColorStop(1.0, 'rgba(15, 23, 42, 0.0)');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, 128, 128); return new THREE.CanvasTexture(c);
+  }
+  function makeTvScreenTexture() {
+    const c = document.createElement('canvas'); c.width = 512; c.height = 288;
+    const ctx = c.getContext('2d'); const g = ctx.createLinearGradient(0, 0, 512, 288);
+    g.addColorStop(0, '#0f2942'); g.addColorStop(0.5, '#1e4e6e'); g.addColorStop(1, '#d9a574');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, 512, 288);
+    ctx.fillStyle = 'rgba(255,245,230,0.22)'; ctx.beginPath(); ctx.arc(370, 95, 42, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = 'rgba(15,23,42,0.45)'; ctx.beginPath();
+    ctx.moveTo(0, 288); ctx.lineTo(140, 175); ctx.lineTo(270, 225); ctx.lineTo(410, 155); ctx.lineTo(512, 210); ctx.lineTo(512, 288);
+    ctx.closePath(); ctx.fill();
+    const tex = new THREE.CanvasTexture(c); tex.encoding = THREE.sRGBEncoding; return tex;
+  }
+  function makeWoodTexture(baseHex, grainHex, plankLines = true, herringbone = false) {
+    const c = document.createElement('canvas'); c.width = 512; c.height = 512;
+    const ctx = c.getContext('2d'); ctx.fillStyle = baseHex; ctx.fillRect(0, 0, 512, 512);
+    for (let i = 0; i < 420; i++) { ctx.fillStyle = grainHex; ctx.globalAlpha = 0.04 + Math.random() * 0.06; ctx.fillRect(0, Math.random() * 512, 512, 1 + Math.random() * 2); }
+    ctx.globalAlpha = 1;
+    if (herringbone) {
+      ctx.strokeStyle = 'rgba(0,0,0,0.14)'; ctx.lineWidth = 2;
+      for (let x = -512; x < 1024; x += 64) for (let y = -512; y < 1024; y += 64) ctx.strokeRect(x, y, 64, 32);
+    } else if (plankLines) {
+      const ph = 64; ctx.strokeStyle = 'rgba(60,48,36,0.16)'; ctx.lineWidth = 1.5;
+      for (let p = 0; p < 8; p++) {
+        const y = p * ph; ctx.fillStyle = p % 2 === 0 ? 'rgba(255,255,255,0.03)' : 'rgba(0,0,0,0.025)'; ctx.fillRect(0, y, 512, ph);
+        ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(512, y); ctx.stroke();
+        const jx = ((p * 173) % 420) + 46; ctx.beginPath(); ctx.moveTo(jx, y); ctx.lineTo(jx, y + ph); ctx.stroke();
+      }
+    }
+    const tex = new THREE.CanvasTexture(c); tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(4.5, 4.5); tex.encoding = THREE.sRGBEncoding; return tex;
+  }
+  function makeMarbleTexture(baseHex, veinHex, tileGrid = true) {
+    const c = document.createElement('canvas'); c.width = 512; c.height = 512;
+    const ctx = c.getContext('2d'); ctx.fillStyle = baseHex; ctx.fillRect(0, 0, 512, 512);
+    for (let v = 0; v < 18; v++) {
+      ctx.beginPath(); let x = Math.random() * 512, y = Math.random() * 512; ctx.moveTo(x, y);
+      for (let s = 0; s < 8; s++) { x += (Math.random() - 0.35) * 90; y += (Math.random() - 0.35) * 90; ctx.lineTo(x, y); }
+      ctx.strokeStyle = veinHex; ctx.globalAlpha = 0.08 + Math.random() * 0.12; ctx.lineWidth = 1 + Math.random() * 4; ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+    if (tileGrid) {
+      ctx.strokeStyle = 'rgba(100,116,139,0.22)'; ctx.lineWidth = 2;
+      ctx.strokeRect(1, 1, 254, 254); ctx.strokeRect(257, 1, 254, 254); ctx.strokeRect(1, 257, 254, 254); ctx.strokeRect(257, 257, 254, 254);
+    }
+    const tex = new THREE.CanvasTexture(c); tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(3, 3); tex.encoding = THREE.sRGBEncoding; return tex;
+  }
+  function makeTileTexture(baseHex, groutHex, cols = 4, rows = 8) {
+    const c = document.createElement('canvas'); c.width = 512; c.height = 512;
+    const ctx = c.getContext('2d'); ctx.fillStyle = baseHex; ctx.fillRect(0, 0, 512, 512);
+    const w = 512 / cols, h = 512 / rows;
+    for (let r = 0; r < rows; r++) for (let col = 0; col < cols; col++) { ctx.fillStyle = (r + col) % 2 === 0 ? 'rgba(255,255,255,0.025)' : 'rgba(0,0,0,0.025)'; ctx.fillRect(col * w, r * h, w, h); }
+    ctx.strokeStyle = groutHex; ctx.lineWidth = 2;
+    for (let r = 0; r <= rows; r++) { ctx.beginPath(); ctx.moveTo(0, r * h); ctx.lineTo(512, r * h); ctx.stroke(); }
+    for (let col = 0; col <= cols; col++) { ctx.beginPath(); ctx.moveTo(col * w, 0); ctx.lineTo(col * w, 512); ctx.stroke(); }
+    const tex = new THREE.CanvasTexture(c); tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(2, 2); tex.encoding = THREE.sRGBEncoding; return tex;
+  }
+
+  const woodBumpTex = makeWoodBumpTexture(true);
+  const wallBumpTex = makeWallPlasterBump();
+  const contactShadowTex = makeContactShadowTexture();
+  const tvScreenTex = makeTvScreenTexture();
+
+  const FLOOR_FINISHES = [
+    { id: 'oak', name: '모델하우스 오크', preview: '#dfd3c3', tex: () => makeWoodTexture('#e3d7c6', '#a8967e', true) },
+    { id: 'porcelain', name: '화이트 포세린', preview: '#ecebe6', tex: () => makeMarbleTexture('#f1f0eb', '#b8b5ab', true) },
+    { id: 'walnut', name: '웜 월넛 마루', preview: '#8c6b4f', tex: () => makeWoodTexture('#8a684c', '#4a3525', true) },
+    { id: 'herringbone', name: '헤링본 오크', preview: '#cdb79e', tex: () => makeWoodTexture('#d3bfa6', '#8d7559', false, true) },
+    { id: 'graytile', name: '모던 그레이 타일', preview: '#a8a8a3', tex: () => makeTileTexture('#b3b3ae', '#7d7d78', 4, 4) }
+  ];
+  const WALL_FINISHES = [
+    { id: 'warmwhite', name: '모델하우스 웜화이트', color: '#f3f1ec' },
+    { id: 'cream', name: '크림 베이지', color: '#ede5d8' },
+    { id: 'coolgray', name: '라이트 그레이', color: '#e2e6ea' },
+    { id: 'sage', name: '소프트 세이지', color: '#dde5df' }
+  ];
+  const ARTWALL_FINISHES = [
+    { id: 'bianco', name: '비앙코 대리석', preview: '#f3f3f1', tex: () => makeMarbleTexture('#f5f5f3', '#9aa0a6', false), color: 0xffffff },
+    { id: 'nero', name: '다크 네로 마블', preview: '#32353b', tex: () => makeMarbleTexture('#31343a', '#cbd5e1', false), color: 0xffffff },
+    { id: 'temba', name: '우드 템바보드', preview: '#b99772', tex: () => makeTileTexture('#c29f78', '#785a3a', 18, 1), color: 0xffffff },
+    { id: 'minimal', name: '미니멀 화이트', preview: '#f8fafc', tex: null, color: 0xf4f3ef }
+  ];
+
+  const mainFloorMat = new THREE.MeshStandardMaterial({ map: FLOOR_FINISHES[0].tex(), bumpMap: woodBumpTex, bumpScale: 0.008, roughness: 0.62, metalness: 0.04 });
+  const wallMat = new THREE.MeshStandardMaterial({ color: 0xf3f1ec, bumpMap: wallBumpTex, bumpScale: 0.003, roughness: 0.86, metalness: 0.02 });
+  const extWallMat = new THREE.MeshStandardMaterial({ color: 0xdbe0e6, roughness: 0.85 });
+  const artWallMat = new THREE.MeshStandardMaterial({ map: ARTWALL_FINISHES[0].tex(), roughness: 0.24, metalness: 0.08 });
+  const bathTileFloorMat = new THREE.MeshStandardMaterial({ map: makeTileTexture('#9b958e', '#6f6a64', 4, 4), roughness: 0.55 });
+  const entryTileMat = new THREE.MeshStandardMaterial({ map: makeMarbleTexture('#e9e8e4', '#a1a1aa', true), roughness: 0.35 });
+  const balconyTileMat = new THREE.MeshStandardMaterial({ map: makeTileTexture('#c5c3be', '#8c8a85', 4, 4), roughness: 0.72 });
+  const darkFrameMat = new THREE.MeshStandardMaterial({ color: 0x4b4e54, roughness: 0.48, metalness: 0.25 });
+  const windowFrameMat = new THREE.MeshStandardMaterial({ color: 0xd8dce0, roughness: 0.4, metalness: 0.2 });
+  const glassMat = new THREE.MeshStandardMaterial({ color: 0xdbeafe, transparent: true, opacity: 0.26, roughness: 0.08, metalness: 0.2, depthWrite: false });
+  const smokedMirrorMat = new THREE.MeshStandardMaterial({ color: 0x3b424c, roughness: 0.12, metalness: 0.78 });
+  const blueAccentMat = new THREE.MeshStandardMaterial({ color: 0x456b96, roughness: 0.82 });
+  const greigeAccentMat = new THREE.MeshStandardMaterial({ color: 0xbcbab5, roughness: 0.75 });
+  const cabWhiteMat = new THREE.MeshStandardMaterial({ color: 0xf1f0ec, roughness: 0.35, metalness: 0.05 });
+  const counterMat = new THREE.MeshStandardMaterial({ map: makeMarbleTexture('#f7f7f5', '#cbd5e1', false), roughness: 0.22, metalness: 0.05 });
+  const steelMat = new THREE.MeshStandardMaterial({ color: 0x9ca3af, roughness: 0.25, metalness: 0.82 });
+  const darkMetalMat = new THREE.MeshStandardMaterial({ color: 0x3f444c, roughness: 0.32, metalness: 0.65 });
+  const ceramicMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.15, metalness: 0.05 });
+  const shelfWoodMat = new THREE.MeshStandardMaterial({ color: 0xc9c5bc, roughness: 0.6 });
+  const coveLedMat = new THREE.MeshBasicMaterial({ color: 0xffefc9 });
+
+  // =========================================================================
+  // 3. SCENE GROUPS & DYNAMIC UNIT-TYPE STATE
+  // =========================================================================
+  const aptRoot = new THREE.Group();
+  scene.add(aptRoot);
+
+  const archGroup = new THREE.Group();
+  const ceilingGroup = new THREE.Group();
+  const builtInGroup = new THREE.Group();
+  const furnitureGroup = new THREE.Group();
+  const dimOverallGroup = new THREE.Group();
+  const roomRulerGroup = new THREE.Group();
+  const measureGroup = new THREE.Group();
+  const photorealDecorGroup = new THREE.Group();
+  const photorealDownlights = new THREE.Group();
+  const dynamicLightGroup = new THREE.Group();
+
+  aptRoot.add(archGroup, ceilingGroup, builtInGroup, furnitureGroup, dimOverallGroup, roomRulerGroup, measureGroup, photorealDecorGroup, photorealDownlights, dynamicLightGroup);
+
+  const wallMeshes = [];
+  const fullOnlyMeshes = [];
+  const roomIsolatable = [];
+  const indirectLights = [];
+  const ledMeshes = [];
+  let labelEls = [];
+  let rulerBadgeEls = [];
+
+  const floorPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+
+  // Furniture Catalog Module (imported from furniture-catalog.js)
+  const { CATALOG_CATEGORIES, FURNITURE_CATALOG, ITEM_COLORS, buildFurnitureMesh } = window.createFurnitureCatalogModule(THREE, {
+    steelMat, smokedMirrorMat, tvScreenTex, contactShadowTex, ledMeshes
+  });
+
+  function clearGroup(g) {
+    while (g.children.length > 0) g.remove(g.children[0]);
+  }
+
+  function registerSpatial(obj, x1, z1, x2, z2) {
+    roomIsolatable.push({ obj, x1: Math.min(x1, x2), z1: Math.min(z1, z2), x2: Math.max(x1, x2), z2: Math.max(z1, z2) });
+  }
+
+  // =========================================================================
+  // 4. DYNAMIC ARCHITECTURAL BUILDER FOR ANY UNIT TYPE (84A/84B/84C/110A/110B)
+  // =========================================================================
+  function buildUnitGeometry(unit) {
+    clearGroup(archGroup);
+    clearGroup(ceilingGroup);
+    clearGroup(builtInGroup);
+    clearGroup(dimOverallGroup);
+    clearGroup(roomRulerGroup);
+    clearGroup(photorealDecorGroup);
+    clearGroup(photorealDownlights);
+    clearGroup(dynamicLightGroup);
+    wallMeshes.length = 0;
+    fullOnlyMeshes.length = 0;
+    roomIsolatable.length = 0;
+    indirectLights.length = 0;
+    ledMeshes.length = 0;
+
+    const H = unit.ceilH || 2.30;
+    const matMap = { main: mainFloorMat, tile: balconyTileMat, bath: bathTileFloorMat, entry: entryTileMat };
+
+    // 4.1 Floors
+    unit.floors.forEach((f) => {
+      const w = f.x2 - f.x1, d = f.z2 - f.z1;
+      const mesh = new THREE.Mesh(new THREE.BoxGeometry(w, 0.08, d), matMap[f.mat] || mainFloorMat);
+      mesh.position.set(px((f.x1 + f.x2) / 2), (f.y || 0) - 0.04, pz((f.z1 + f.z2) / 2));
+      mesh.receiveShadow = true;
+      archGroup.add(mesh);
+      registerSpatial(mesh, f.x1, f.z1, f.x2, f.z2);
+    });
+
+    // 4.2 Walls + Doors + Windows + Railings
+    unit.walls.forEach((wSpec) => {
+      const thickness = wSpec.t || 0.14;
+      const mat = wSpec.mat === 'ext' ? extWallMat : wallMat;
+      const openings = wSpec.openings || [];
+      const dx = wSpec.x2 - wSpec.x1, dz = wSpec.z2 - wSpec.z1;
+      const totalLen = Math.hypot(dx, dz);
+      if (totalLen < 0.01) return;
+      const angle = Math.atan2(dz, dx);
+
+      const group = new THREE.Group();
+      group.position.set(px(wSpec.x1), 0, pz(wSpec.z1));
+      group.rotation.y = -angle;
+
+      const sorted = [...openings].sort((a, b) => a.offset - b.offset);
+      let cursor = 0;
+      const addSeg = (start, len, bottomY, segH, isUpper = false) => {
+        if (len <= 0.005 || segH <= 0.005) return;
+        const m = new THREE.Mesh(new THREE.BoxGeometry(len, segH, thickness), mat);
+        m.position.set(start + len / 2, bottomY + segH / 2, 0);
+        m.castShadow = true; m.receiveShadow = true;
+        group.add(m);
+        if (isUpper) fullOnlyMeshes.push(m);
+        else wallMeshes.push({ mesh: m, origH: segH, origY: bottomY + segH / 2, bottomY });
+      };
+
+      for (const op of sorted) {
+        const start = Math.max(cursor, op.offset);
+        const w = Math.min(op.width, totalLen - start);
+        if (start > cursor) addSeg(cursor, start - cursor, 0, H, false);
+        const sill = op.sill || 0, opH = op.height || 2.10;
+        if (sill > 0.01) addSeg(start, w, 0, sill, false);
+        if (sill + opH < H - 0.01) addSeg(start, w, sill + opH, H - (sill + opH), true);
+
+        const fMat = op.type === 'window' ? windowFrameMat : darkFrameMat;
+        const fT = 0.045;
+        const lJ = new THREE.Mesh(new THREE.BoxGeometry(fT, opH, thickness + 0.02), fMat);
+        lJ.position.set(start + fT / 2, sill + opH / 2, 0); group.add(lJ);
+        wallMeshes.push({ mesh: lJ, origH: opH, origY: sill + opH / 2, bottomY: sill });
+        const rJ = new THREE.Mesh(new THREE.BoxGeometry(fT, opH, thickness + 0.02), fMat);
+        rJ.position.set(start + w - fT / 2, sill + opH / 2, 0); group.add(rJ);
+        wallMeshes.push({ mesh: rJ, origH: opH, origY: sill + opH / 2, bottomY: sill });
+        const topBar = new THREE.Mesh(new THREE.BoxGeometry(w, fT, thickness + 0.02), fMat);
+        topBar.position.set(start + w / 2, sill + opH - fT / 2, 0); group.add(topBar);
+        fullOnlyMeshes.push(topBar);
+
+        if (op.type === 'door') {
+          const isEntry = w > 1.05;
+          const doorMat = isEntry
+            ? new THREE.MeshStandardMaterial({ color: 0x333942, roughness: 0.42, metalness: 0.35 })
+            : new THREE.MeshStandardMaterial({ color: 0xeae7e1, roughness: 0.52, metalness: 0.04 });
+          const handleMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.25, metalness: 0.85 });
+          const leafW = Math.max(0.45, w - fT * 2), leafH = opH - fT;
+          const pivot = new THREE.Group();
+          pivot.position.set(start + fT, 0, 0);
+          pivot.rotation.y = (op.swing || 1) * (isEntry ? 0.35 : 0.60);
+          const leaf = new THREE.Mesh(new THREE.BoxGeometry(leafW, leafH, 0.036), doorMat);
+          leaf.position.set(leafW / 2, leafH / 2, 0); leaf.castShadow = true; leaf.receiveShadow = true;
+          pivot.add(leaf);
+          wallMeshes.push({ mesh: leaf, origH: leafH, origY: leafH / 2, bottomY: 0 });
+          const handle = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.022, 0.065), handleMat);
+          handle.position.set(leafW - 0.11, 1.0, 0); pivot.add(handle); fullOnlyMeshes.push(handle);
+          group.add(pivot);
+        } else if (op.type === 'window' || op.type === 'slider') {
+          const botBar = new THREE.Mesh(new THREE.BoxGeometry(w, fT, thickness + 0.02), fMat);
+          botBar.position.set(start + w / 2, sill + fT / 2, 0); group.add(botBar);
+          if (op.type === 'window') {
+            const ledge = new THREE.Mesh(new THREE.BoxGeometry(w + 0.08, 0.032, thickness + 0.08), fMat);
+            ledge.position.set(start + w / 2, sill + 0.016, 0); group.add(ledge);
+          }
+          const glass = new THREE.Mesh(new THREE.BoxGeometry(w - fT * 2, opH - fT * 2, 0.02), glassMat);
+          glass.position.set(start + w / 2, sill + opH / 2, 0); group.add(glass);
+          wallMeshes.push({ mesh: glass, origH: opH - fT * 2, origY: sill + opH / 2, bottomY: sill + fT });
+          const divs = w > 2.4 ? 2 : (op.type === 'slider' && w > 1.2 ? 2 : 1);
+          for (let k = 1; k <= divs; k++) {
+            const mul = new THREE.Mesh(new THREE.BoxGeometry(0.04, opH - fT * 2, 0.05), fMat);
+            mul.position.set(start + (w * k) / (divs + 1), sill + opH / 2, 0); group.add(mul);
+            wallMeshes.push({ mesh: mul, origH: opH - fT * 2, origY: sill + opH / 2, bottomY: sill + fT });
+          }
+          if (op.railing) {
+            const rMat = new THREE.MeshStandardMaterial({ color: 0x2c333c, roughness: 0.4, metalness: 0.65 });
+            const tR = new THREE.Mesh(new THREE.BoxGeometry(w, 0.035, 0.035), rMat); tR.position.set(start + w / 2, 1.05, 0.14); group.add(tR);
+            const bR = new THREE.Mesh(new THREE.BoxGeometry(w, 0.025, 0.025), rMat); bR.position.set(start + w / 2, 0.18, 0.14); group.add(bR);
+            const cnt = Math.floor(w / 0.15);
+            for (let b = 0; b <= cnt; b++) {
+              const bar = new THREE.Mesh(new THREE.BoxGeometry(0.015, 0.88, 0.015), rMat);
+              bar.position.set(start + (w * b) / cnt, 0.61, 0.14); group.add(bar);
+            }
+          }
+        }
+        cursor = start + w;
+      }
+      if (cursor < totalLen) addSeg(cursor, totalLen - cursor, 0, H, false);
+      archGroup.add(group);
+      registerSpatial(group, wSpec.x1, wSpec.z1, wSpec.x2, wSpec.z2);
+    });
+
+    // 4.3 Accent Walls & Wainscoting Arches
+    (unit.accents || []).forEach((ac) => {
+      const mat = ac.kind === 'art' ? artWallMat : (ac.kind === 'blue' ? blueAccentMat : greigeAccentMat);
+      const panel = new THREE.Mesh(new THREE.BoxGeometry(ac.w, H, ac.d), mat);
+      panel.position.set(px(ac.x), H / 2, pz(ac.z)); panel.receiveShadow = true;
+      archGroup.add(panel);
+      wallMeshes.push({ mesh: panel, origH: H, origY: H / 2, bottomY: 0 });
+      registerSpatial(panel, ac.x - ac.w / 2, ac.z - ac.d / 2, ac.x + ac.w / 2, ac.z + ac.d / 2);
+      if (ac.arches) {
+        const ribMat = new THREE.MeshStandardMaterial({ color: 0xa6a39d, roughness: 0.65 });
+        const xOff = ac.x < unit.cx ? ac.x + 0.02 : ac.x - 0.02;
+        ac.arches.forEach((mz) => {
+          const lp = new THREE.Mesh(new THREE.BoxGeometry(0.025, 1.55, 0.03), ribMat); lp.position.set(px(xOff), 0.78, pz(mz - 0.36)); archGroup.add(lp); fullOnlyMeshes.push(lp);
+          const rp = new THREE.Mesh(new THREE.BoxGeometry(0.025, 1.55, 0.03), ribMat); rp.position.set(px(xOff), 0.78, pz(mz + 0.36)); archGroup.add(rp); fullOnlyMeshes.push(rp);
+          const arch = new THREE.Mesh(new THREE.TorusGeometry(0.36, 0.016, 8, 20, Math.PI), ribMat);
+          arch.rotation.y = Math.PI / 2; arch.position.set(px(xOff), 1.55, pz(mz)); archGroup.add(arch); fullOnlyMeshes.push(arch);
+        });
+      }
+    });
+
+    // 4.4 Ceiling & Recessed Tray Ceilings
+    const ceilMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.9, side: THREE.DoubleSide });
+    const mainCeil = new THREE.Mesh(new THREE.PlaneGeometry(unit.ceilings.w, unit.ceilings.d), ceilMat);
+    mainCeil.rotation.x = Math.PI / 2; mainCeil.position.set(0, H + 0.01, 0);
+    ceilingGroup.add(mainCeil);
+    const soffitMat = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.85 });
+    (unit.ceilings.trays || []).forEach(({ cx, cz, w, d }) => {
+      const b = 0.08, dh = 0.12;
+      [[w, dh, b, cx, H - dh / 2, cz - d / 2], [w, dh, b, cx, H - dh / 2, cz + d / 2],
+       [b, dh, d, cx - w / 2, H - dh / 2, cz], [b, dh, d, cx + w / 2, H - dh / 2, cz]].forEach(([bw, bh, bd, bx, by, bz]) => {
+        const m = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, bd), soffitMat); m.position.set(px(bx), by, pz(bz)); ceilingGroup.add(m);
+      });
+      [[w - 0.12, 0.025, 0.03, cx, H - 0.04, cz - d / 2 + 0.06], [w - 0.12, 0.025, 0.03, cx, H - 0.04, cz + d / 2 - 0.06],
+       [0.03, 0.025, d - 0.12, cx - w / 2 + 0.06, H - 0.04, cz], [0.03, 0.025, d - 0.12, cx + w / 2 - 0.06, H - 0.04, cz]].forEach(([lw, lh, ld, lx, ly, lz]) => {
+        const lm = new THREE.Mesh(new THREE.BoxGeometry(lw, lh, ld), coveLedMat); lm.position.set(px(lx), ly, pz(lz)); ceilingGroup.add(lm); ledMeshes.push(lm);
+      });
+    });
+
+    // 4.5 Built-in Fixtures (Kitchen, Fridge, Baths, Pantries, Dress Rooms, Washers, ACs)
+    const addBox = (w, h, d, x, y, z, mat, isUpper = false) => {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+      m.position.set(px(x), y, pz(z)); m.castShadow = true; m.receiveShadow = true;
+      builtInGroup.add(m);
+      if (isUpper) fullOnlyMeshes.push(m);
+      registerSpatial(m, x - w / 2, z - d / 2, x + w / 2, z + d / 2);
+      return m;
+    };
+    const fridgeDoorMat = new THREE.MeshStandardMaterial({ color: 0xd8d5cf, roughness: 0.28, metalness: 0.18 });
+    (unit.builtIns || []).forEach((bi) => {
+      if (bi.kind === 'counter') {
+        addBox(bi.w, 0.86, bi.d, bi.x, 0.43, bi.z, cabWhiteMat);
+        addBox(bi.w + 0.04, 0.04, bi.d + 0.04, bi.x, 0.88, bi.z, counterMat);
+        if (bi.sink) {
+          addBox(0.72, 0.05, 0.44, bi.sink[0], 0.885, bi.sink[1], steelMat);
+          addBox(0.03, 0.28, 0.03, bi.sink[0], 1.04, bi.sink[1] - 0.18, steelMat);
+        }
+        if (bi.cooktop) {
+          addBox(0.56, 0.02, 0.50, bi.cooktop[0], 0.905, bi.cooktop[1], new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.15 }));
+        }
+        if (bi.tv) {
+          addBox(0.28, 0.18, 0.03, bi.tv[0], 1.48, bi.tv[1], darkMetalMat, true);
+        }
+      } else if (bi.kind === 'upper_mirror') {
+        addBox(bi.w, 0.68, bi.d, bi.x, 1.88, bi.z, smokedMirrorMat, true);
+      } else if (bi.kind === 'hood') {
+        addBox(bi.w, 0.78, bi.d, bi.x, 1.85, bi.z, steelMat, true);
+      } else if (bi.kind === 'fridge_bank') {
+        addBox(bi.w, 2.16, bi.d, bi.x, 1.08, bi.z, darkMetalMat);
+        if (bi.w < bi.d) {
+          const sx = bi.faceDir > 0 ? bi.x + bi.w / 2 + 0.01 : bi.x - bi.w / 2 - 0.01;
+          addBox(0.03, 1.85, bi.d * 0.45, sx, 0.98, bi.z - bi.d * 0.24, fridgeDoorMat);
+          addBox(0.03, 1.85, bi.d * 0.45, sx, 0.98, bi.z + bi.d * 0.24, fridgeDoorMat);
+        } else {
+          const sz = bi.z + bi.d / 2 + 0.01;
+          addBox(bi.w * 0.45, 1.85, 0.03, bi.x - bi.w * 0.24, 0.98, sz, fridgeDoorMat);
+          addBox(bi.w * 0.45, 1.85, 0.03, bi.x + bi.w * 0.24, 0.98, sz, fridgeDoorMat);
+        }
+      } else if (bi.kind === 'washer') {
+        addBox(0.70, 1.85, 0.72, bi.x, 0.925, bi.z, darkMetalMat);
+        [0.52, 1.32].forEach((dy) => {
+          const drum = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.04, 22), smokedMirrorMat);
+          drum.rotation.x = Math.PI / 2;
+          if (bi.rot === 90) { drum.rotation.z = Math.PI / 2; drum.position.set(px(bi.x + 0.36), dy, pz(bi.z)); }
+          else drum.position.set(px(bi.x), dy, pz(bi.z + 0.36));
+          builtInGroup.add(drum); registerSpatial(drum, bi.x - 0.4, bi.z - 0.4, bi.x + 0.4, bi.z + 0.4);
+        });
+      } else if (bi.kind === 'ac_out') {
+        addBox(0.90, 0.85, 0.42, bi.x, 0.43, bi.z, new THREE.MeshStandardMaterial({ color: 0xd1d5db, roughness: 0.55 }));
+      } else if (bi.kind === 'hatch') {
+        addBox(0.72, 0.025, 0.72, bi.x, 0.005, bi.z, steelMat);
+      } else if (bi.kind === 'pantry') {
+        const pMat = bi.dark ? darkMetalMat : shelfWoodMat;
+        for (let s = 0; s < 4; s++) {
+          addBox(bi.w, 0.035, 0.36, bi.x, 0.48 + s * 0.44, bi.z - bi.d / 2 + 0.22, pMat);
+          addBox(0.32, 0.035, bi.d * 0.78, bi.x - bi.w / 2 + 0.20, 0.48 + s * 0.44, bi.z + 0.08, pMat);
+        }
+      } else if (bi.kind === 'shoe') {
+        addBox(bi.w, 2.08, bi.d, bi.x, 1.18, bi.z, cabWhiteMat);
+        const led = addBox(bi.w < bi.d ? 0.04 : bi.w * 0.9, 0.02, bi.w < bi.d ? bi.d * 0.9 : 0.04, bi.x, 0.13, bi.z, coveLedMat);
+        ledMeshes.push(led);
+      } else if (bi.kind === 'bath_tub') {
+        const sDir = bi.orient === 'W' ? -1 : 1;
+        addBox(bi.w * 0.92, 0.48, 0.72, bi.x, 0.22, bi.z - bi.d / 2 + 0.42, ceramicMat);
+        addBox(0.46, 0.16, 0.52, bi.x + sDir * (bi.w * 0.30), 0.78, bi.z + 0.05, ceramicMat);
+        addBox(0.54, 0.38, 0.38, bi.x + sDir * (bi.w * 0.26), 0.18, bi.z + 0.72, ceramicMat);
+        addBox(0.16, 0.85, 1.35, bi.x + sDir * (bi.w * 0.42), 1.56, bi.z + 0.38, smokedMirrorMat, true);
+      } else if (bi.kind === 'bath_shower') {
+        const sDir = bi.orient === 'W' ? -1 : 1;
+        addBox(bi.w * 0.92, 2.00, 0.03, bi.x, 0.98, bi.z - 0.22, glassMat);
+        addBox(0.05, 1.35, 0.05, bi.x, 1.35, bi.z - bi.d / 2 + 0.18, steelMat, true);
+        addBox(0.46, 0.16, 0.52, bi.x + sDir * (bi.w * 0.30), 0.78, bi.z + 0.20, ceramicMat);
+        addBox(0.54, 0.38, 0.38, bi.x + sDir * (bi.w * 0.26), 0.18, bi.z + 0.82, ceramicMat);
+        addBox(0.08, 0.04, 0.18, bi.x + sDir * (bi.w * 0.22), 0.40, bi.z + 0.58, darkMetalMat); // 비데 조작부
+        addBox(0.16, 0.82, 1.30, bi.x + sDir * (bi.w * 0.42), 1.55, bi.z + 0.48, smokedMirrorMat, true);
+      } else if (bi.kind === 'powder') {
+        addBox(0.48, 0.74, 0.95, bi.x, 0.37, bi.z, cabWhiteMat);
+        addBox(0.50, 0.03, 0.97, bi.x, 0.75, bi.z, counterMat);
+        const mx = bi.rot === 180 ? bi.x + 0.22 : bi.x - 0.22;
+        addBox(0.04, 1.15, 0.82, mx, 1.42, bi.z, smokedMirrorMat, true);
+        const sx = bi.rot === 180 ? bi.x - 0.50 : bi.x + 0.50;
+        const st = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.16, 0.44, 16), new THREE.MeshStandardMaterial({ color: 0xd6cfc2, roughness: 0.75 }));
+        st.position.set(px(sx), 0.22, pz(bi.z)); builtInGroup.add(st); registerSpatial(st, sx - 0.22, bi.z - 0.22, sx + 0.22, bi.z + 0.22);
+      } else if (bi.kind === 'closet') {
+        addBox(bi.w, 2.15, bi.d, bi.x, 1.075, bi.z, shelfWoodMat);
+        addBox(0.025, 0.025, bi.d * 0.94, bi.x, 1.72, bi.z, steelMat, true);
+      }
+    });
+
+    // 4.6 Point Lights
+    (unit.pointLights || []).forEach(([lx, lz, inten]) => {
+      const l = new THREE.PointLight(0xffe9c2, inten, 8.5, 1.8);
+      l.position.set(px(lx), 2.18, pz(lz));
+      dynamicLightGroup.add(l);
+      indirectLights.push({ light: l, baseIntensity: inten });
+    });
+
+    // 4.7 Photorealistic Decor (Sheer Curtains, Sunlit Floor Pools, Dining Pendant, Downlights)
+    const sheerMat = new THREE.MeshStandardMaterial({ color: 0xffffff, transparent: true, opacity: 0.72, roughness: 0.92, side: THREE.DoubleSide });
+    const drapeMat = new THREE.MeshStandardMaterial({ color: 0xe6e0d6, roughness: 0.88 });
+    (unit.curtains || []).forEach((ct) => {
+      const span = ct.x2 - ct.x1;
+      const sideW = Math.min(0.42, span * 0.14);
+      const folds = Math.max(8, Math.floor(span * 6));
+      const step = (span - sideW * 1.4) / folds;
+      if (ct.axis === 'x') {
+        [ct.x1 + sideW / 2, ct.x2 - sideW / 2].forEach((sx) => {
+          const dr = new THREE.Mesh(new THREE.BoxGeometry(sideW, 2.24, 0.09), drapeMat); dr.position.set(px(sx), 1.13, pz(ct.z)); photorealDecorGroup.add(dr);
+        });
+        for (let i = 0; i < folds; i++) {
+          const fx = ct.x1 + sideW * 0.7 + (i + 0.5) * step;
+          const fold = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.034, 2.22, 8), sheerMat);
+          fold.position.set(px(fx), 1.12, pz(ct.z + (i % 2 === 0 ? 0.015 : -0.015))); photorealDecorGroup.add(fold);
+        }
+        const spC = document.createElement('canvas'); spC.width = 128; spC.height = 128;
+        const sctx = spC.getContext('2d'); const sg = sctx.createLinearGradient(0, 128, 0, 0);
+        sg.addColorStop(0.0, 'rgba(255,244,214,0.34)'); sg.addColorStop(0.65, 'rgba(255,244,214,0.14)'); sg.addColorStop(1.0, 'rgba(255,244,214,0)');
+        sctx.fillStyle = sg; sctx.fillRect(0, 0, 128, 128);
+        const sp = new THREE.Mesh(new THREE.PlaneGeometry(span * 0.86, 1.8), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(spC), transparent: true, depthWrite: false }));
+        sp.rotation.x = -Math.PI / 2; sp.position.set(px((ct.x1 + ct.x2) / 2), 0.008, pz(ct.z + ct.dir * 0.95)); photorealDecorGroup.add(sp);
+      } else {
+        // Z-axis vertical window curtain (ct.x1..ct.x2 are z1..z2, ct.z is x)
+        [ct.x1 + sideW / 2, ct.x2 - sideW / 2].forEach((sz) => {
+          const dr = new THREE.Mesh(new THREE.BoxGeometry(0.09, 2.24, sideW), drapeMat); dr.position.set(px(ct.z), 1.13, pz(sz)); photorealDecorGroup.add(dr);
+        });
+        for (let i = 0; i < folds; i++) {
+          const fz = ct.x1 + sideW * 0.7 + (i + 0.5) * step;
+          const fold = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.034, 2.22, 8), sheerMat);
+          fold.position.set(px(ct.z + (i % 2 === 0 ? 0.015 : -0.015)), 1.12, pz(fz)); photorealDecorGroup.add(fold);
+        }
+      }
+    });
+    if (unit.pendant) {
+      const brassMat = new THREE.MeshStandardMaterial({ color: 0xd4af6a, roughness: 0.25, metalness: 0.85 });
+      const globeMat = new THREE.MeshStandardMaterial({ color: 0xfff8e7, emissive: 0xffe0a3, emissiveIntensity: 1.1, roughness: 0.15 });
+      const bar = new THREE.Mesh(new THREE.BoxGeometry(1.18, 0.025, 0.025), brassMat); bar.position.set(px(unit.pendant.x), 1.72, pz(unit.pendant.z)); photorealDecorGroup.add(bar);
+      [-0.45, 0.45].forEach((ox) => { const w = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.004, 0.58, 6), brassMat); w.position.set(px(unit.pendant.x + ox), 2.01, pz(unit.pendant.z)); photorealDecorGroup.add(w); });
+      [-0.42, -0.14, 0.14, 0.42].forEach((ox) => { const o = new THREE.Mesh(new THREE.SphereGeometry(0.068, 16, 16), globeMat); o.position.set(px(unit.pendant.x + ox), 1.66, pz(unit.pendant.z)); photorealDecorGroup.add(o); });
+    }
+    const dlMat = new THREE.MeshBasicMaterial({ color: 0xfff8e6 });
+    const dlHaloMat = new THREE.MeshBasicMaterial({ color: 0xffe4ad, transparent: true, opacity: 0.32, side: THREE.DoubleSide, depthWrite: false });
+    (unit.downlights || []).forEach(([dx, dz]) => {
+      const m = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 0.02, 16), dlMat); m.position.set(px(dx), H - 0.015, pz(dz)); photorealDownlights.add(m);
+      const h = new THREE.Mesh(new THREE.CircleGeometry(0.22, 18), dlHaloMat); h.rotation.x = Math.PI / 2; h.position.set(px(dx), H - 0.028, pz(dz)); photorealDownlights.add(h);
+    });
+
+    // 4.8 Overall CAD Perimeter Dimension Lines
+    const overallLineMat = new THREE.LineBasicMaterial({ color: 0x60a5fa, transparent: true, opacity: 0.9 });
+    const totalLineMat = new THREE.LineBasicMaterial({ color: 0x93c5fd, transparent: true, opacity: 0.95 });
+    (unit.cadLines || []).forEach(([x1, z1, x2, z2, isTotal]) => {
+      const dx = x2 - x1, dz = z2 - z1, len = Math.hypot(dx, dz);
+      if (len < 0.01) return;
+      const tick = isTotal ? 0.22 : 0.14;
+      const nx = (-dz / len) * tick, nz = (dx / len) * tick;
+      const pts = [
+        new THREE.Vector3(px(x1), 0.04, pz(z1)), new THREE.Vector3(px(x2), 0.04, pz(z2)),
+        new THREE.Vector3(px(x1 - nx), 0.04, pz(z1 - nz)), new THREE.Vector3(px(x1 + nx), 0.04, pz(z1 + nz)),
+        new THREE.Vector3(px(x2 - nx), 0.04, pz(z2 - nz)), new THREE.Vector3(px(x2 + nx), 0.04, pz(z2 + nz))
+      ];
+      dimOverallGroup.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(pts), isTotal ? totalLineMat : overallLineMat));
+    });
+
+    // 4.9 Per-Room Graduated Horizontal & Vertical Rulers (가로·세로 눈금자: 500mm/1000mm ticks!)
+    buildRoomRulers(unit);
+
+    // 4.10 Rebuild Labels DOM
+    const labelsLayer = document.getElementById('labelsLayer');
+    labelEls.forEach((l) => l.el.remove());
+    labelEls = (unit.labels || []).map((d) => {
+      const el = document.createElement('div');
+      if (d.kind === 'room') el.className = d.focusId ? 'room-label clickable' : 'room-label';
+      else if (d.kind === 'total') el.className = 'dim-total-label';
+      else el.className = 'dim-label';
+      el.innerHTML = d.sub ? `${d.text}<span class="sub">${d.sub}</span>` : d.text;
+      if (d.focusId) {
+        el.title = `${d.text} 화면으로 이동`;
+        el.addEventListener('click', (e) => { e.stopPropagation(); enterFocusRoom(d.focusId); });
+      }
+      labelsLayer.appendChild(el);
+      return { el, pos: new THREE.Vector3(px(d.x), d.y, pz(d.z)), group: d.group, focusId: d.focusId || null };
+    });
+  }
+
+  // =========================================================================
+  // 5. PER-ROOM GRADUATED RULERS (가로·세로 눈금자 — 500mm / 1000mm ticks)
+  // =========================================================================
+  let roomRulersVisible = false;
+
+  function buildRoomRulers(unit) {
+    clearGroup(roomRulerGroup);
+    rulerBadgeEls.forEach((b) => b.el.remove());
+    rulerBadgeEls = [];
+    const labelsLayer = document.getElementById('labelsLayer');
+    const matX = new THREE.LineBasicMaterial({ color: 0x22d3ee, transparent: true, opacity: 0.95 });
+    const matZ = new THREE.LineBasicMaterial({ color: 0xfbbf24, transparent: true, opacity: 0.95 });
+    const y = 0.045;
+
+    (unit.roomRulers || []).forEach((r) => {
+      const midX = (r.x1 + r.x2) / 2;
+      const midZ = (r.z1 + r.z2) / 2;
+      const lenX = r.x2 - r.x1;
+      const lenZ = r.z2 - r.z1;
+
+      // Horizontal ruler (가로, Cyan) offset slightly south of center to avoid overlap
+      const rz = r.z2 - Math.min(0.45, lenZ * 0.22);
+      const ptsX = [new THREE.Vector3(px(r.x1), y, pz(rz)), new THREE.Vector3(px(r.x2), y, pz(rz))];
+      const stepsX = Math.floor(lenX / 0.5);
+      for (let i = 0; i <= stepsX; i++) {
+        const tx = Math.min(r.x2, r.x1 + i * 0.5);
+        const tk = (i === 0 || i % 2 === 0) ? 0.14 : 0.075;
+        ptsX.push(new THREE.Vector3(px(tx), y, pz(rz - tk)), new THREE.Vector3(px(tx), y, pz(rz + tk)));
+      }
+      ptsX.push(new THREE.Vector3(px(r.x2), y, pz(rz - 0.16)), new THREE.Vector3(px(r.x2), y, pz(rz + 0.16)));
+      roomRulerGroup.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(ptsX), matX));
+
+      // Vertical ruler (세로, Amber) offset slightly east of center
+      const rx = r.x2 - Math.min(0.45, lenX * 0.22);
+      const ptsZ = [new THREE.Vector3(px(rx), y, pz(r.z1)), new THREE.Vector3(px(rx), y, pz(r.z2))];
+      const stepsZ = Math.floor(lenZ / 0.5);
+      for (let j = 0; j <= stepsZ; j++) {
+        const tz = Math.min(r.z2, r.z1 + j * 0.5);
+        const tk = (j === 0 || j % 2 === 0) ? 0.14 : 0.075;
+        ptsZ.push(new THREE.Vector3(px(rx - tk), y, pz(tz)), new THREE.Vector3(px(rx + tk), y, pz(tz)));
+      }
+      ptsZ.push(new THREE.Vector3(px(rx - 0.16), y, pz(r.z2)), new THREE.Vector3(px(rx + 0.16), y, pz(r.z2)));
+      roomRulerGroup.add(new THREE.LineSegments(new THREE.BufferGeometry().setFromPoints(ptsZ), matZ));
+
+      // Floating horizontal & vertical mm badges
+      const elX = document.createElement('div');
+      elX.className = 'ruler-badge-x';
+      elX.textContent = `↔ ${r.wMm.toLocaleString()}mm`;
+      labelsLayer.appendChild(elX);
+      rulerBadgeEls.push({ el: elX, pos: new THREE.Vector3(px(midX), 0.08, pz(rz)), roomId: r.id });
+
+      const elZ = document.createElement('div');
+      elZ.className = 'ruler-badge-z';
+      elZ.textContent = `↕ ${r.dMm.toLocaleString()}mm`;
+      labelsLayer.appendChild(elZ);
+      rulerBadgeEls.push({ el: elZ, pos: new THREE.Vector3(px(rx), 0.08, pz(midZ)), roomId: r.id });
+    });
+
+    roomRulerGroup.visible = roomRulersVisible;
+  }
+
+  function setRoomRulersVisible(on) {
+    roomRulersVisible = on;
+    roomRulerGroup.visible = on;
+    document.getElementById('chkRoomRulers').checked = on;
+    document.getElementById('rulerLegendBanner').classList.toggle('hidden', !on);
+    const btn = document.getElementById('btnRoomRulers');
+    btn.classList.toggle('bg-cyan-500', on);
+    btn.classList.toggle('text-slate-950', on);
+    btn.classList.toggle('bg-slate-800/85', !on);
+    btn.classList.toggle('text-cyan-200', !on);
+    showToast(on ? '공간별 가로·세로 눈금자 표시 (500mm / 1,000mm 눈금)' : '공간별 눈금자를 숨겼습니다');
+  }
+
+  // =========================================================================
+  // 6. FURNITURE MANAGEMENT, SELECTION & STORAGE / SHARE LINK
+  // =========================================================================
+  let placedItems = [];
+  let nextItemId = 1;
+  let selectedItem = null;
+  let furnitureVisible = true;
+
+  const selRing = new THREE.Mesh(
+    new THREE.RingGeometry(0.6, 0.68, 40),
+    new THREE.MeshBasicMaterial({ color: 0x38bdf8, side: THREE.DoubleSide, transparent: true, opacity: 0.9 })
+  );
+  selRing.rotation.x = -Math.PI / 2;
+  selRing.position.y = 0.025;
+  selRing.visible = false;
+  aptRoot.add(selRing);
+
+  function addFurnitureItem(cfg, selectAfter = false) {
+    const spec = FURNITURE_CATALOG.find((c) => c.type === cfg.type);
+    if (!spec) return null;
+    const color = cfg.color || spec.color;
+    const mesh = buildFurnitureMesh(spec, color);
+    const id = nextItemId++;
+    const scaleX = cfg.scaleX || 1, scaleZ = cfg.scaleZ || 1;
+    mesh.position.set(px(cfg.x), 0, pz(cfg.z));
+    mesh.rotation.y = ((cfg.rot || 0) * Math.PI) / 180;
+    mesh.scale.set(scaleX, 1, scaleZ);
+    const record = {
+      id, type: spec.type, name: cfg.name || (spec.brand ? `${spec.brand} ${spec.name}` : spec.name),
+      baseW: spec.w, baseD: spec.d, baseH: spec.h,
+      x: cfg.x, z: cfg.z, rot: cfg.rot || 0, scaleX, scaleZ, color, mesh
+    };
+    mesh.traverse((child) => { if (child.isMesh) child.userData.itemId = id; });
+    mesh.userData.itemId = id;
+    furnitureGroup.add(mesh);
+    placedItems.push(record);
+    updateItemCount();
+    if (selectAfter) selectFurniture(record);
+    return record;
+  }
+
+  function clearAllFurniture() {
+    selectFurniture(null);
+    placedItems.forEach((it) => furnitureGroup.remove(it.mesh));
+    placedItems = [];
+    updateItemCount();
+  }
+
+  function updateItemCount() {
+    document.getElementById('itemCountBadge').textContent = `${placedItems.length}개 배치됨`;
+  }
+
+  function updateSelectionRing() {
+    if (!selectedItem) { selRing.visible = false; return; }
+    const radius = Math.max(selectedItem.baseW * selectedItem.scaleX, selectedItem.baseD * selectedItem.scaleZ) * 0.58 + 0.12;
+    selRing.scale.set(radius / 0.64, radius / 0.64, 1);
+    selRing.position.set(selectedItem.mesh.position.x, 0.025, selectedItem.mesh.position.z);
+    selRing.visible = true;
+  }
+
+  function selectFurniture(item) {
+    selectedItem = item;
+    const panel = document.getElementById('selectionPanel');
+    if (!item) { panel.classList.add('hidden'); updateSelectionRing(); return; }
+    panel.classList.remove('hidden');
+    document.getElementById('selName').textContent = item.name;
+    updateSelectedDimsText();
+    document.getElementById('sliderScaleX').value = Math.max(40, Math.min(200, Math.round(item.scaleX * 100)));
+    document.getElementById('valScaleX').textContent = `${Math.round(item.scaleX * 100)}%`;
+    document.getElementById('sliderScaleZ').value = Math.max(40, Math.min(200, Math.round(item.scaleZ * 100)));
+    document.getElementById('valScaleZ').textContent = `${Math.round(item.scaleZ * 100)}%`;
+    renderItemColorSwatches(item.color);
+    updateSelectionRing();
+  }
+
+  function updateSelectedDimsText() {
+    if (!selectedItem) return;
+    const wCm = Math.round(selectedItem.baseW * selectedItem.scaleX * 100);
+    const dCm = Math.round(selectedItem.baseD * selectedItem.scaleZ * 100);
+    const hCm = Math.round(selectedItem.baseH * 100);
+    document.getElementById('selDims').textContent = `${wCm} × ${dCm} × ${hCm} cm · 회전 ${((selectedItem.rot % 360) + 360) % 360}°`;
+    const iw = document.getElementById('inputWidthCm'), id = document.getElementById('inputDepthCm');
+    if (document.activeElement !== iw) iw.value = wCm;
+    if (document.activeElement !== id) id.value = dCm;
+  }
+
+  function storageKey(typeId) { return `gs_jp3apt_layout_${typeId}_v1`; }
+  function serializeLayout() {
+    return placedItems.map(({ type, name, x, z, rot, scaleX, scaleZ, color }) => ({
+      t: type, n: name,
+      x: Math.round(x * 100) / 100, z: Math.round(z * 100) / 100,
+      r: Math.round(rot), sx: Math.round(scaleX * 100) / 100, sz: Math.round(scaleZ * 100) / 100, c: color
+    }));
+  }
+  function saveLayoutToStorage() {
+    try { localStorage.setItem(storageKey(currentTypeId), JSON.stringify(serializeLayout())); } catch (_) {}
+  }
+  function loadCompactItems(arr) {
+    if (!Array.isArray(arr) || arr.length === 0) return false;
+    clearAllFurniture();
+    arr.forEach((it) => addFurnitureItem({
+      type: it.t || it.type, name: it.n || it.name,
+      x: it.x, z: it.z, rot: it.r ?? it.rot ?? 0,
+      scaleX: it.sx ?? it.scaleX ?? 1, scaleZ: it.sz ?? it.scaleZ ?? 1, color: it.c || it.color
+    }, false));
+    return true;
+  }
+
+  function saveAndCopyShareLink() {
+    saveLayoutToStorage();
+    try {
+      const json = JSON.stringify(serializeLayout());
+      const b64 = btoa(unescape(encodeURIComponent(json)));
+      const shareUrl = `${location.origin}${location.pathname}#type=${currentTypeId}&layout=${encodeURIComponent(b64)}`;
+      history.replaceState(null, '', `#type=${currentTypeId}&layout=${encodeURIComponent(b64)}`);
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(shareUrl).then(() => {
+          showToast(`[${currentTypeId}] 배치가 저장되고 공유 링크가 복사되었습니다!`);
+        }).catch(() => {
+          showToast(`[${currentTypeId}] 저장 완료 · 주소창 링크를 복사해 공유하세요!`);
+        });
+      } else {
+        showToast(`[${currentTypeId}] 저장 완료 · 주소창 링크를 복사해 공유하세요!`);
+      }
+    } catch (_) {
+      showToast('배치가 로컬에 저장되었습니다');
+    }
+  }
+
+  // =========================================================================
+  // 7. CAMERA, VIEW MODES, FOCUS ROOM & PHOTOREALISM
+  // =========================================================================
+  let viewMode = 'full';
+  let snapEnabled = true;
+  let labelsVisible = true;
+  let dimDisplayMode = 'all';
+  let isMirrored = false;
+  let focusedRoomId = null;
+  let isolateFocusedRoom = false;
+  let photorealMode = false;
+  let blueprintActive = false;
+  let photorealEnvMap = null;
+  let currentLightMode = 'day';
+  let indirectEnabled = true;
+
+  const camState = {
+    target: new THREE.Vector3(0, 0.5, 0.3),
+    goalTarget: new THREE.Vector3(0, 0.5, 0.3),
+    radius: 16, goalRadius: 16,
+    theta: 0.28, goalTheta: 0.28,
+    phi: 0.92, goalPhi: 0.92,
+    fpPos: new THREE.Vector3(0, 1.55, 0),
+    fpYaw: 0, fpPitch: -0.05
+  };
+  const MAX_RADIUS = 75;
+
+  function getAspectRatio() { return (container.clientWidth || window.innerWidth) / Math.max(1, container.clientHeight || window.innerHeight); }
+  function computeFittedRadius(baseR) {
+    const a = getAspectRatio();
+    if (a < 1.0 && baseR > 8) return Math.min(MAX_RADIUS, baseR * Math.min(2.65, 1.18 / Math.max(0.42, a)));
+    return Math.min(MAX_RADIUS, baseR);
+  }
+  function setCameraGoal(tx, ty, tz, radius, theta, phi) {
+    camState.goalTarget.set(tx, ty, tz);
+    camState.goalRadius = computeFittedRadius(radius);
+    camState.goalTheta = theta;
+    camState.goalPhi = phi;
+  }
+
+  function applyViewMode(mode) {
+    viewMode = mode;
+    document.querySelectorAll('.mode-btn').forEach((b) => { b.classList.remove('active', 'text-white'); b.classList.add('text-slate-300'); });
+    const mapBtn = { full: 'btnViewFull', cutaway: 'btnViewCutaway', top: 'btnViewTop', fp: 'btnViewFP' };
+    const ab = document.getElementById(mapBtn[mode]);
+    if (ab) { ab.classList.add('active', 'text-white'); ab.classList.remove('text-slate-300'); }
+    document.getElementById('fpBanner').classList.toggle('hidden', mode !== 'fp');
+    document.getElementById('fpTouchPad').classList.toggle('hidden', mode !== 'fp');
+    document.getElementById('touchZoomBar').classList.toggle('hidden', mode === 'fp');
+
+    const isLow = mode === 'cutaway' || mode === 'top';
+    wallMeshes.forEach((w) => {
+      if (isLow) {
+        const th = Math.min(w.origH, mode === 'top' ? 0.65 : 1.05);
+        const sy = th / w.origH;
+        w.mesh.scale.y = sy;
+        w.mesh.position.y = w.bottomY * sy + th / 2;
+      } else {
+        w.mesh.scale.y = 1;
+        w.mesh.position.y = w.origY;
+      }
+    });
+    fullOnlyMeshes.forEach((m) => { m.visible = !isLow; });
+
+    const ov = U.overviewCam;
+    if (mode === 'top') {
+      ceilingGroup.visible = false; document.getElementById('chkCeiling').checked = false;
+      setCameraGoal(0, 0, 0, ov.r * 1.14, 0.001, 0.04);
+    } else if (mode === 'cutaway') {
+      ceilingGroup.visible = false; document.getElementById('chkCeiling').checked = false;
+      setCameraGoal(ov.pos[0], 0.4, ov.pos[2], ov.r * 0.96, 0.42, 0.82);
+    } else if (mode === 'full') {
+      setCameraGoal(ov.pos[0], ov.pos[1], ov.pos[2], ov.r, ov.th, ov.ph);
+    } else if (mode === 'fp') {
+      ceilingGroup.visible = true; document.getElementById('chkCeiling').checked = true;
+      camState.fpPos.set(px(U.fpStart[0]), 1.55, pz(U.fpStart[1]));
+      camState.fpYaw = 0; camState.fpPitch = -0.05;
+      showToast('WASD 또는 방향키로 집 안을 걸어보세요');
+    }
+  }
+
+  function boxesOverlap(a, b, pad = 0.25) {
+    return a.x1 <= b[2] + pad && a.x2 >= b[0] - pad && a.z1 <= b[3] + pad && a.z2 >= b[1] - pad;
+  }
+
+  function updateQuickRoomBarActive() {
+    const activeId = focusedRoomId || 'overview';
+    document.querySelectorAll('.quick-room-pill').forEach((btn) => {
+      const act = btn.dataset.room === activeId;
+      btn.classList.toggle('bg-blue-600', act); btn.classList.toggle('text-white', act);
+      btn.classList.toggle('text-slate-300', !act); btn.classList.toggle('hover:bg-slate-700/80', !act);
+    });
+  }
+
+  function applyRoomIsolation() {
+    const notice = document.getElementById('furnEditNotice');
+    const banner = document.getElementById('focusRoomBanner');
+    const isoBtn = document.getElementById('btnToggleIsolate');
+    const isLow = viewMode === 'cutaway' || viewMode === 'top';
+    updateQuickRoomBarActive();
+
+    if (!focusedRoomId) {
+      roomIsolatable.forEach((r) => { r.obj.visible = true; });
+      placedItems.forEach((it) => { it.mesh.visible = true; });
+      banner.classList.add('hidden');
+      notice.innerHTML = '<b>자유 배치 모드:</b> 가구·가전을 클릭해 바로 배치하고, 3D 화면에서 <b>클릭·드래그</b>해 이동·회전하세요.';
+      dimOverallGroup.visible = dimDisplayMode === 'all' || dimDisplayMode === 'overall';
+      fullOnlyMeshes.forEach((m) => { m.visible = !isLow; });
+      return;
+    }
+    if (isolateFocusedRoom) {
+      dimOverallGroup.visible = false;
+      const box = U.roomBounds[focusedRoomId];
+      roomIsolatable.forEach((r) => { r.obj.visible = boxesOverlap(r, box, 0.22); });
+      if (isLow) fullOnlyMeshes.forEach((m) => { m.visible = false; });
+      placedItems.forEach((it) => { it.mesh.visible = it.x >= box[0] - 0.15 && it.x <= box[2] + 0.15 && it.z >= box[1] - 0.15 && it.z <= box[3] + 0.15; });
+    } else {
+      roomIsolatable.forEach((r) => { r.obj.visible = true; });
+      placedItems.forEach((it) => { it.mesh.visible = true; });
+      dimOverallGroup.visible = dimDisplayMode === 'all' || dimDisplayMode === 'overall';
+      fullOnlyMeshes.forEach((m) => { m.visible = !isLow; });
+    }
+    document.getElementById('focusRoomTitle').textContent = `${U.roomNames[focusedRoomId] || focusedRoomId} 집중 보기`;
+    isoBtn.textContent = isolateFocusedRoom ? '전체 구조 함께 보기' : '이 공간만 격리';
+    isoBtn.classList.toggle('bg-sky-600', isolateFocusedRoom); isoBtn.classList.toggle('text-white', isolateFocusedRoom);
+    isoBtn.classList.toggle('bg-slate-700', !isolateFocusedRoom);
+    banner.classList.remove('hidden');
+    notice.innerHTML = `<b>${U.roomNames[focusedRoomId]} 집중 중:</b> 가구를 클릭해 바로 배치하거나 드래그해 이동하세요.`;
+  }
+
+  function enterFocusRoom(roomId) {
+    if (!U.roomBounds[roomId]) return;
+    if (blueprintActive) setBlueprintMode(false);
+    if (viewMode === 'fp' || viewMode === 'top') applyViewMode('full');
+    focusedRoomId = roomId;
+    selectFurniture(null);
+    applyRoomIsolation();
+    const p = U.roomPresets.find((rp) => rp.id === roomId) || U.roomPresets[0];
+    const sx = isMirrored ? -1 : 1;
+    setCameraGoal(px(p.x) * sx, p.y, pz(p.z), p.r, p.th * sx, p.ph);
+    showToast(`${U.roomNames[roomId]} 화면으로 이동했습니다`);
+  }
+
+  function exitFocusRoom() {
+    if (!focusedRoomId) return;
+    focusedRoomId = null; isolateFocusedRoom = false;
+    applyRoomIsolation();
+    const ov = U.overviewCam;
+    setCameraGoal(ov.pos[0], ov.pos[1], ov.pos[2], ov.r, ov.th, ov.ph);
+  }
+
+  function createStudioEnvMap() {
+    if (photorealEnvMap) return photorealEnvMap;
+    const c = document.createElement('canvas'); c.width = 1024; c.height = 512;
+    const ctx = c.getContext('2d'); const grad = ctx.createLinearGradient(0, 0, 0, 512);
+    grad.addColorStop(0.0, '#fffdf8'); grad.addColorStop(0.28, '#eef5fc'); grad.addColorStop(0.48, '#f5efe6');
+    grad.addColorStop(0.54, '#dfd3c3'); grad.addColorStop(0.75, '#b8a895'); grad.addColorStop(1.0, '#6e6357');
+    ctx.fillStyle = grad; ctx.fillRect(0, 0, 1024, 512);
+    [[110, 95, 220, 130], [440, 85, 260, 140], [780, 100, 180, 120]].forEach(([x, y, w, h]) => {
+      const pg = ctx.createRadialGradient(x + w / 2, y + h / 2, 10, x + w / 2, y + h / 2, w * 0.65);
+      pg.addColorStop(0, 'rgba(255,253,245,1)'); pg.addColorStop(0.6, 'rgba(255,250,240,0.85)'); pg.addColorStop(1, 'rgba(255,250,240,0)');
+      ctx.fillStyle = pg; ctx.fillRect(x - 40, y - 40, w + 80, h + 80);
+    });
+    const tex = new THREE.CanvasTexture(c); tex.mapping = THREE.EquirectangularReflectionMapping; tex.encoding = THREE.sRGBEncoding;
+    const pmrem = new THREE.PMREMGenerator(renderer); pmrem.compileEquirectangularShader();
+    photorealEnvMap = pmrem.fromEquirectangular(tex).texture;
+    tex.dispose(); pmrem.dispose(); return photorealEnvMap;
+  }
+
+  function renderPhotoZoneButtons() {
+    const box = document.getElementById('photoZoneBtns');
+    box.innerHTML = '';
+    Object.entries(U.photoZones).forEach(([key, z]) => {
+      const b = document.createElement('button');
+      b.dataset.photo = key;
+      b.className = 'photo-zone-btn px-2.5 py-1 rounded-full text-[11px] font-medium text-slate-200 hover:bg-slate-700/80 whitespace-nowrap transition';
+      b.textContent = z.label;
+      b.addEventListener('click', () => applyPhotoZone(key));
+      box.appendChild(b);
+    });
+  }
+
+  function applyPhotoZone(zoneKey) {
+    const z = U.photoZones[zoneKey];
+    if (!z) return;
+    if (focusedRoomId) { focusedRoomId = null; isolateFocusedRoom = false; applyRoomIsolation(); }
+    ceilingGroup.visible = z.ceil; document.getElementById('chkCeiling').checked = z.ceil;
+    camera.fov = z.fov; camera.updateProjectionMatrix();
+    const sx = isMirrored ? -1 : 1;
+    camState.goalTarget.set(px(z.x) * sx, z.y, pz(z.z));
+    camState.goalRadius = zoneKey === 'overview' ? computeFittedRadius(z.r) : z.r;
+    camState.goalTheta = z.th * sx; camState.goalPhi = z.ph;
+    document.querySelectorAll('.photo-zone-btn').forEach((b) => {
+      const act = b.dataset.photo === zoneKey;
+      b.classList.toggle('bg-amber-500', act); b.classList.toggle('text-slate-950', act); b.classList.toggle('font-semibold', act);
+      b.classList.toggle('text-slate-200', !act); b.classList.toggle('font-medium', !act);
+    });
+    showToast(`${U.title} 포토존: ${z.label}`);
+  }
+
+  function setPhotorealMode(on) {
+    photorealMode = on;
+    const btn = document.getElementById('btnPhotoreal');
+    btn.classList.toggle('bg-amber-500', on); btn.classList.toggle('text-slate-950', on);
+    btn.classList.toggle('bg-slate-800/85', !on); btn.classList.toggle('text-amber-200', !on);
+    document.getElementById('photoZoneBar').classList.toggle('hidden', !on);
+
+    if (on) {
+      if (blueprintActive) setBlueprintMode(false);
+      if (viewMode === 'top' || viewMode === 'cutaway') applyViewMode('full');
+      scene.environment = createStudioEnvMap();
+      scene.background = new THREE.Color(0xe6eef6);
+      basePlate.material.color.setHex(0xd6dee8);
+      sunLight.color.setHex(0xfff4e0); sunLight.intensity = 1.38; sunLight.position.set(4.2, 10.5, 14.8);
+      hemiLight.color.setHex(0xfffcf5); hemiLight.groundColor.setHex(0xd1c2b0); hemiLight.intensity = 0.96;
+      fillLight.intensity = 0.52; renderer.toneMappingExposure = 1.22;
+      mainFloorMat.roughness = 0.30; mainFloorMat.metalness = 0.08; mainFloorMat.bumpScale = 0.012;
+      artWallMat.roughness = 0.12; artWallMat.metalness = 0.14; counterMat.roughness = 0.10;
+      smokedMirrorMat.roughness = 0.05; smokedMirrorMat.metalness = 0.94;
+      indirectEnabled = true; document.getElementById('chkIndirectLED').checked = true;
+      indirectLights.forEach((il) => { il.light.intensity = il.baseIntensity * 1.75; });
+      ledMeshes.forEach((m) => { m.visible = true; });
+      photorealDownlights.visible = true; photorealDecorGroup.visible = true;
+      setDimDisplayMode('off');
+      applyPhotoZone('living_art');
+    } else {
+      scene.environment = null; basePlate.material.color.setHex(0x1e293b);
+      mainFloorMat.roughness = 0.62; mainFloorMat.metalness = 0.04; mainFloorMat.bumpScale = 0.008;
+      artWallMat.roughness = 0.24; artWallMat.metalness = 0.08; counterMat.roughness = 0.22;
+      smokedMirrorMat.roughness = 0.12; smokedMirrorMat.metalness = 0.78;
+      photorealDownlights.visible = false; photorealDecorGroup.visible = false;
+      ceilingGroup.visible = false; document.getElementById('chkCeiling').checked = false;
+      camera.fov = 44; camera.updateProjectionMatrix();
+      applyLighting(currentLightMode);
+      setDimDisplayMode('all');
+      const ov = U.overviewCam;
+      setCameraGoal(ov.pos[0], ov.pos[1], ov.pos[2], ov.r, ov.th, ov.ph);
+    }
+  }
+
+  function setBlueprintMode(on) {
+    blueprintActive = on;
+    const btn = document.getElementById('btnBlueprintDims');
+    btn.classList.toggle('bg-teal-600', on); btn.classList.toggle('text-white', on);
+    btn.classList.toggle('bg-slate-800/85', !on); btn.classList.toggle('text-teal-200', !on);
+    if (on) {
+      if (photorealMode) setPhotorealMode(false);
+      if (focusedRoomId) { focusedRoomId = null; isolateFocusedRoom = false; applyRoomIsolation(); }
+      applyViewMode('top'); setDimDisplayMode('all');
+      if (!roomRulersVisible) setRoomRulersVisible(true);
+      showToast('2D 도면 + 공간별 눈금자 모드');
+    } else {
+      applyViewMode('full');
+    }
+  }
+
+  function setFurnitureVisible(vis) {
+    furnitureVisible = vis; furnitureGroup.visible = vis;
+    if (!vis) selectFurniture(null);
+    const btn = document.getElementById('btnToggleFurniture');
+    document.getElementById('furnVisLabel').textContent = vis ? '가구숨김' : '가구보임';
+    btn.classList.toggle('bg-sky-600/35', !vis); btn.classList.toggle('border-sky-400/60', !vis);
+    showToast(vis ? '가구를 다시 표시합니다' : '모든 가구를 숨겼습니다 (구조만 보기)');
+  }
+
+  function setDimDisplayMode(mode) {
+    dimDisplayMode = mode; labelsVisible = mode !== 'off';
+    dimOverallGroup.visible = !focusedRoomId && (mode === 'all' || mode === 'overall');
+    document.getElementById('chkLabels').checked = labelsVisible;
+    document.getElementById('dimModeLabel').textContent = { all: '(전체+부분)', overall: '(전체 외곽)', off: '(끔)' }[mode];
+    document.querySelectorAll('.dim-mode-btn').forEach((b) => {
+      const act = b.dataset.dim === mode;
+      b.classList.toggle('bg-blue-600', act); b.classList.toggle('text-white', act); b.classList.toggle('border-blue-500', act);
+      b.classList.toggle('bg-slate-800', !act); b.classList.toggle('text-slate-300', !act); b.classList.toggle('border-slate-700', !act);
+    });
+  }
+
+  function applyLighting(mode) {
+    currentLightMode = mode;
+    document.getElementById('lightLabel').textContent = { day: '낮', sunset: '노을', night: '밤' }[mode];
+    document.querySelectorAll('.light-preset-btn').forEach((b) => {
+      const act = b.dataset.light === mode;
+      b.classList.toggle('bg-blue-600', act); b.classList.toggle('text-white', act);
+      b.classList.toggle('bg-slate-800', !act); b.classList.toggle('text-slate-300', !act);
+    });
+    if (mode === 'day') {
+      scene.background.setHex(0x0f172a); sunLight.color.setHex(0xfff7ed); sunLight.intensity = 0.95; sunLight.position.set(6.5, 16, 15.5);
+      hemiLight.intensity = 0.72; fillLight.intensity = 0.35; renderer.toneMappingExposure = 1.08;
+    } else if (mode === 'sunset') {
+      scene.background.setHex(0x1c1526); sunLight.color.setHex(0xffa96b); sunLight.intensity = 0.85; sunLight.position.set(-10, 7, 14);
+      hemiLight.intensity = 0.45; fillLight.intensity = 0.22; renderer.toneMappingExposure = 1.05;
+    } else {
+      scene.background.setHex(0x060a14); sunLight.color.setHex(0x64748b); sunLight.intensity = 0.16;
+      hemiLight.intensity = 0.24; fillLight.intensity = 0.12; renderer.toneMappingExposure = 1.15;
+    }
+    updateIndirectLights();
+  }
+
+  function updateIndirectLights() {
+    const mult = !indirectEnabled ? 0 : currentLightMode === 'night' ? 1.85 : currentLightMode === 'sunset' ? 1.35 : 0.85;
+    indirectLights.forEach((il) => { il.light.intensity = il.baseIntensity * mult; });
+    ledMeshes.forEach((m) => { m.visible = indirectEnabled; });
+  }
+
+  // =========================================================================
+  // 8. TAPE MEASURE TOOL (2-POINT FREE MEASURE)
+  // =========================================================================
+  let measureMode = false, activeMeasureStart = null, previewLineObj = null, previewLabelEl = null;
+  const savedMeasures = [];
+
+  function snapPoint(v) { return snapEnabled ? new THREE.Vector3(Math.round(v.x * 20) / 20, 0.06, Math.round(v.z * 20) / 20) : v; }
+  function formatDistMM(m) { const mm = Math.round(m * 1000); return `${mm.toLocaleString()} mm (${(mm / 10).toFixed(1)} cm)`; }
+  function makeMeasureVisual(p1, p2) {
+    const g = new THREE.Group();
+    g.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(p1.x, 0.06, p1.z), new THREE.Vector3(p2.x, 0.06, p2.z)]), new THREE.LineBasicMaterial({ color: 0xfbbf24 })));
+    const dg = new THREE.SphereGeometry(0.055, 12, 12), dm = new THREE.MeshBasicMaterial({ color: 0xf59e0b });
+    const d1 = new THREE.Mesh(dg, dm); d1.position.set(p1.x, 0.06, p1.z);
+    const d2 = new THREE.Mesh(dg, dm); d2.position.set(p2.x, 0.06, p2.z);
+    g.add(d1, d2); return g;
+  }
+  function clearPreviewMeasure() {
+    if (previewLineObj) { measureGroup.remove(previewLineObj); previewLineObj = null; }
+    if (previewLabelEl) { previewLabelEl.remove(); previewLabelEl = null; }
+  }
+  function handleMeasureClick(rawPt) {
+    const pt = snapPoint(rawPt);
+    if (!activeMeasureStart) {
+      activeMeasureStart = pt; document.getElementById('measureStatus').textContent = '끝점을 클릭하세요 (ESC 취소)';
+    } else {
+      const dist = activeMeasureStart.distanceTo(pt);
+      if (dist > 0.05) {
+        const lineObj = makeMeasureVisual(activeMeasureStart, pt); measureGroup.add(lineObj);
+        const mid = activeMeasureStart.clone().add(pt).multiplyScalar(0.5); mid.y = 0.08;
+        const el = document.createElement('div'); el.className = 'measure-label'; el.textContent = formatDistMM(dist);
+        document.getElementById('labelsLayer').appendChild(el);
+        savedMeasures.push({ lineObj, el, pos: mid });
+        showToast(`측정 완료: ${formatDistMM(dist)}`);
+      }
+      activeMeasureStart = null; clearPreviewMeasure(); document.getElementById('measureStatus').textContent = '시작점을 클릭하세요';
+    }
+  }
+  function updateMeasurePreview(rawPt) {
+    if (!activeMeasureStart) return;
+    const pt = snapPoint(rawPt); clearPreviewMeasure();
+    previewLineObj = makeMeasureVisual(activeMeasureStart, pt); measureGroup.add(previewLineObj);
+    const dist = activeMeasureStart.distanceTo(pt), mid = activeMeasureStart.clone().add(pt).multiplyScalar(0.5); mid.y = 0.08;
+    previewLabelEl = document.createElement('div'); previewLabelEl.className = 'measure-label';
+    previewLabelEl.textContent = formatDistMM(dist); previewLabelEl._pos = mid;
+    document.getElementById('labelsLayer').appendChild(previewLabelEl);
+    document.getElementById('measureStatus').textContent = `측정 중: ${formatDistMM(dist)}`;
+  }
+  function clearAllMeasures() {
+    activeMeasureStart = null; clearPreviewMeasure();
+    savedMeasures.forEach((m) => { measureGroup.remove(m.lineObj); m.el.remove(); });
+    savedMeasures.length = 0; document.getElementById('measureStatus').textContent = '시작점을 클릭하세요';
+  }
+  function setMeasureMode(on) {
+    measureMode = on;
+    if (on && viewMode === 'fp') applyViewMode('cutaway');
+    if (on) selectFurniture(null);
+    if (!on) { activeMeasureStart = null; clearPreviewMeasure(); }
+    canvas.classList.toggle('measuring', on);
+    document.getElementById('measureBanner').classList.toggle('hidden', !on);
+    const btn = document.getElementById('btnMeasure');
+    btn.classList.toggle('bg-amber-600/30', on); btn.classList.toggle('text-amber-200', on);
+  }
+
+  // =========================================================================
+  // 9. POINTER & KEYBOARD INTERACTION (Seamless 1-Click Drag Everywhere)
+  // =========================================================================
+  const raycaster = new THREE.Raycaster(), mouse = new THREE.Vector2(), dragIntersect = new THREE.Vector3(), dragOffset = new THREE.Vector3();
+  let pointerState = 'idle', lastX = 0, lastY = 0, downX = 0, downY = 0, draggingItem = null;
+  const activePointers = new Map();
+  let prevPinchDist = 0, prevPinchMidX = 0, prevPinchMidY = 0;
+
+  function getPointerNDC(cx, cy) {
+    const r = canvas.getBoundingClientRect();
+    mouse.x = ((cx - r.left) / r.width) * 2 - 1; mouse.y = -((cy - r.top) / r.height) * 2 + 1;
+  }
+  function pickFurniture(cx, cy) {
+    getPointerNDC(cx, cy); raycaster.setFromCamera(mouse, camera);
+    const hits = raycaster.intersectObjects(furnitureGroup.children, true);
+    if (hits.length > 0) return placedItems.find((it) => it.id === hits[0].object.userData.itemId) || null;
+    return null;
+  }
+
+  canvas.addEventListener('pointerdown', (e) => {
+    canvas.setPointerCapture(e.pointerId);
+    activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (activePointers.size === 2 && viewMode !== 'fp') {
+      const pts = Array.from(activePointers.values());
+      prevPinchDist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+      prevPinchMidX = (pts[0].x + pts[1].x) / 2; prevPinchMidY = (pts[0].y + pts[1].y) / 2;
+      pointerState = 'pinch'; draggingItem = null; canvas.classList.remove('dragging-item'); return;
+    }
+    lastX = downX = e.clientX; lastY = downY = e.clientY;
+    if (viewMode === 'fp') { pointerState = 'fpLook'; canvas.classList.add('orbiting'); return; }
+    if (measureMode && e.button === 0) {
+      getPointerNDC(e.clientX, e.clientY); raycaster.setFromCamera(mouse, camera);
+      if (raycaster.ray.intersectPlane(floorPlane, dragIntersect)) handleMeasureClick(dragIntersect.clone());
+      return;
+    }
+    if (e.button === 0 && !e.shiftKey) {
+      if (furnitureVisible) {
+        const hit = pickFurniture(e.clientX, e.clientY);
+        if (hit && hit.mesh.visible) {
+          selectFurniture(hit); draggingItem = hit; pointerState = 'dragItem'; canvas.classList.add('dragging-item');
+          getPointerNDC(e.clientX, e.clientY); raycaster.setFromCamera(mouse, camera);
+          if (raycaster.ray.intersectPlane(floorPlane, dragIntersect)) {
+            const sx = isMirrored ? -1 : 1;
+            dragOffset.set(hit.mesh.position.x - dragIntersect.x * sx, 0, hit.mesh.position.z - dragIntersect.z);
+          }
+          return;
+        }
+      }
+      pointerState = 'orbit'; canvas.classList.add('orbiting');
+    } else { pointerState = 'pan'; canvas.classList.add('orbiting'); }
+  });
+
+  canvas.addEventListener('pointermove', (e) => {
+    if (activePointers.has(e.pointerId)) activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pointerState === 'pinch' && activePointers.size >= 2) {
+      const pts = Array.from(activePointers.values());
+      const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+      const mx = (pts[0].x + pts[1].x) / 2, my = (pts[0].y + pts[1].y) / 2;
+      if (prevPinchDist > 10 && dist > 10) camState.goalRadius = Math.max(1.4, Math.min(MAX_RADIUS, camState.goalRadius * (prevPinchDist / dist)));
+      const panScale = camState.radius * 0.0016;
+      const fwd = new THREE.Vector3(-Math.sin(camState.theta), 0, -Math.cos(camState.theta));
+      const rgt = new THREE.Vector3(Math.cos(camState.theta), 0, -Math.sin(camState.theta));
+      camState.goalTarget.addScaledVector(rgt, -(mx - prevPinchMidX) * panScale);
+      camState.goalTarget.addScaledVector(fwd, (my - prevPinchMidY) * panScale);
+      prevPinchDist = dist; prevPinchMidX = mx; prevPinchMidY = my; return;
+    }
+    const dx = e.clientX - lastX, dy = e.clientY - lastY; lastX = e.clientX; lastY = e.clientY;
+    if (pointerState === 'dragItem' && draggingItem) {
+      if (Math.hypot(e.clientX - downX, e.clientY - downY) < 4) return;
+      getPointerNDC(e.clientX, e.clientY); raycaster.setFromCamera(mouse, camera);
+      if (raycaster.ray.intersectPlane(floorPlane, dragIntersect)) {
+        const sx = isMirrored ? -1 : 1;
+        let wx = dragIntersect.x * sx + dragOffset.x, wz = dragIntersect.z + dragOffset.z;
+        const rb = (focusedRoomId && isolateFocusedRoom && U.roomBounds[focusedRoomId]) ? U.roomBounds[focusedRoomId] : U.bounds;
+        wx = Math.max(px(rb[0] + 0.15), Math.min(px(rb[2] - 0.15), wx));
+        wz = Math.max(pz(rb[1] + 0.15), Math.min(pz(rb[3] - 0.15), wz));
+        if (snapEnabled) { wx = Math.round(wx * 10) / 10; wz = Math.round(wz * 10) / 10; }
+        draggingItem.mesh.position.x = wx; draggingItem.mesh.position.z = wz;
+        draggingItem.x = wx + U.cx; draggingItem.z = wz + U.cz;
+        updateSelectionRing();
+      }
+      return;
+    }
+    if (pointerState === 'fpLook') { camState.fpYaw -= dx * 0.0045; camState.fpPitch = Math.max(-0.8, Math.min(0.8, camState.fpPitch - dy * 0.0038)); return; }
+    if (pointerState === 'orbit') { camState.goalTheta -= dx * 0.007; if (viewMode !== 'top') camState.goalPhi = Math.max(0.08, Math.min(1.56, camState.goalPhi - dy * 0.006)); return; }
+    if (pointerState === 'pan') {
+      const ps = camState.radius * 0.0014;
+      camState.goalTarget.addScaledVector(new THREE.Vector3(Math.cos(camState.theta), 0, -Math.sin(camState.theta)), -dx * ps);
+      camState.goalTarget.addScaledVector(new THREE.Vector3(-Math.sin(camState.theta), 0, -Math.cos(camState.theta)), dy * ps);
+      return;
+    }
+    if (measureMode && activeMeasureStart) {
+      getPointerNDC(e.clientX, e.clientY); raycaster.setFromCamera(mouse, camera);
+      if (raycaster.ray.intersectPlane(floorPlane, dragIntersect)) updateMeasurePreview(dragIntersect.clone());
+      return;
+    }
+    if (viewMode !== 'fp' && !measureMode) canvas.classList.toggle('hover-item', !!pickFurniture(e.clientX, e.clientY));
+  });
+
+  function onPointerEnd(e) {
+    activePointers.delete(e.pointerId);
+    if (activePointers.size === 1 && pointerState === 'pinch') {
+      const rem = Array.from(activePointers.values())[0]; lastX = rem.x; lastY = rem.y; pointerState = 'orbit'; return;
+    }
+    const moved = Math.hypot(e.clientX - downX, e.clientY - downY);
+    if (pointerState === 'orbit' && moved < 6 && activePointers.size === 0) selectFurniture(null);
+    if (activePointers.size === 0) {
+      if (pointerState === 'dragItem' && draggingItem && moved >= 4) saveLayoutToStorage();
+      pointerState = 'idle'; draggingItem = null; canvas.classList.remove('dragging-item', 'orbiting');
+    }
+  }
+  canvas.addEventListener('pointerup', onPointerEnd);
+  canvas.addEventListener('pointercancel', onPointerEnd);
+  canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+  canvas.addEventListener('wheel', (e) => {
+    e.preventDefault(); if (viewMode === 'fp') return;
+    camState.goalRadius = Math.max(1.4, Math.min(MAX_RADIUS, camState.goalRadius * (1 + e.deltaY * 0.001)));
+  }, { passive: false });
+
+  const keysPressed = {};
+  window.addEventListener('keydown', (e) => {
+    keysPressed[e.code] = true;
+    if (e.target.tagName === 'INPUT') return;
+    if (e.code === 'KeyR' && selectedItem) rotateSelected(90);
+    else if ((e.code === 'Delete' || e.code === 'Backspace') && selectedItem) deleteSelected();
+    else if (e.code === 'Escape') {
+      if (measureMode) setMeasureMode(false);
+      else if (selectedItem) selectFurniture(null);
+      else if (focusedRoomId) exitFocusRoom();
+      else if (viewMode === 'fp') applyViewMode('full');
+    }
+  });
+  window.addEventListener('keyup', (e) => { keysPressed[e.code] = false; });
+
+  // =========================================================================
+  // 10. UI RENDERING (Type Switcher, Catalog, Bundles, Finishes, Rooms)
+  // =========================================================================
+  function showToast(msg) {
+    const t = document.getElementById('toast'); t.textContent = msg; t.style.opacity = '1';
+    clearTimeout(t._timer); t._timer = setTimeout(() => { t.style.opacity = '0'; }, 2400);
+  }
+
+  function getBrandBadgeHtml(brand) {
+    if (!brand) return '';
+    const styles = {
+      '삼성': 'bg-blue-500/20 text-blue-300 border-blue-400/35',
+      'LG': 'bg-rose-500/20 text-rose-300 border-rose-400/35',
+      '로보락': 'bg-amber-500/20 text-amber-300 border-amber-400/35',
+      '세라젬': 'bg-emerald-500/20 text-emerald-300 border-emerald-400/35',
+      '바디프랜드': 'bg-purple-500/20 text-purple-300 border-purple-400/35'
+    };
+    return `<span class="px-1.5 py-0.2 rounded text-[9px] font-bold border ${styles[brand] || 'bg-slate-700 text-slate-200'} leading-tight">${brand}</span>`;
+  }
+
+  // Type-aware One-Click Bundle Presets (spawns neatly inside current type's rooms!)
+  function renderBundlePresets() {
+    const bar = document.getElementById('bundlePresetBar');
+    bar.innerHTML = '';
+    const roomCenter = (id) => {
+      const b = U.roomBounds[id] || U.bounds;
+      return [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2];
+    };
+    const [lx, lz] = roomCenter('living');
+    const [mx, mz] = roomCenter('master');
+    const [kx, kz] = roomCenter('kitchen');
+    const [ax, az] = roomCenter(U.roomBounds.alpha ? 'alpha' : 'bed1');
+
+    const bundles = [
+      {
+        name: '필수 가전 패키지', desc: 'LG에어컨·로보락·퓨리케어·스타일러·세라젬', icon: 'zap', room: 'living',
+        items: [
+          { type: 'ac_stand', x: lx + 1.4, z: lz + 1.4, rot: -135 },
+          { type: 'air_purifier', x: lx - 1.5, z: lz - 1.2, rot: 0 },
+          { type: 'robot_vac', x: kx, z: kz + 1.2, rot: 0 },
+          { type: 'styler', x: mx + 1.2, z: mz + 1.2, rot: -90 },
+          { type: 'ceragem_m6', x: mx + 0.8, z: mz + 1.4, rot: -145 }
+        ]
+      },
+      {
+        name: '거실 85" 시네마', desc: '코너소파·삼성85"TV·거실장·에어컨', icon: 'tv', room: 'living',
+        items: [
+          { type: 'sofa_corner', x: lx - 0.8, z: lz, rot: 90 },
+          { type: 'round_table', x: lx + 0.4, z: lz, rot: 0 },
+          { type: 'tv_85', x: lx + 1.8, z: lz, rot: -90 },
+          { type: 'ac_stand', x: lx + 1.6, z: lz + 1.5, rot: -135 }
+        ]
+      },
+      {
+        name: '호텔형 안방 세트', desc: '라지킹 침대·화장대·스타일러·공청기', icon: 'bed-double', room: 'master',
+        items: [
+          { type: 'bed_family', x: mx, z: mz, rot: 90 },
+          { type: 'vanity', x: mx + 1.1, z: mz - 0.8, rot: -90 },
+          { type: 'styler', x: mx + 1.1, z: mz + 1.1, rot: -90 },
+          { type: 'air_purifier', x: mx - 1.1, z: mz + 1.2, rot: 0 }
+        ]
+      },
+      {
+        name: '재택·서재 풀세트', desc: 'ㄱ자 코너책상·오피스체어·책장·스탠드', icon: 'laptop', room: U.roomBounds.alpha ? 'alpha' : 'bed1',
+        items: [
+          { type: 'desk_l', x: ax, z: az - 0.3, rot: 0 },
+          { type: 'office_chair', x: ax, z: az + 0.3, rot: 180 },
+          { type: 'bookshelf', x: ax - 0.9, z: az, rot: 90 },
+          { type: 'floor_lamp', x: ax + 0.9, z: az + 0.7, rot: 0 }
+        ]
+      },
+      {
+        name: '주방 홈카페 세트', desc: '원형식탁·홈카페장·바체어2·와인셀러', icon: 'coffee', room: 'kitchen',
+        items: [
+          { type: 'dining_round', x: kx, z: kz + 0.7, rot: 0 },
+          { type: 'home_cafe', x: kx + 1.1, z: kz, rot: -90 },
+          { type: 'wine_cellar', x: kx - 1.1, z: kz + 0.4, rot: 0 }
+        ]
+      }
+    ];
+
+    bundles.forEach((b) => {
+      const btn = document.createElement('button');
+      btn.className = 'shrink-0 px-2.5 py-1.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/35 text-left transition flex flex-col gap-0.5 max-w-[148px]';
+      btn.title = b.desc;
+      btn.innerHTML = `<div class="flex items-center gap-1 text-[11px] font-bold text-amber-200 whitespace-nowrap"><i data-lucide="${b.icon}" class="w-3 h-3 text-amber-400 shrink-0"></i><span>${b.name}</span></div><div class="text-[9.5px] text-slate-400 truncate w-full">${b.desc}</div>`;
+      btn.addEventListener('click', () => {
+        if (!furnitureVisible) setFurnitureVisible(true);
+        let last = null;
+        b.items.forEach((cfg) => { last = addFurnitureItem(cfg, false); });
+        if (last) selectFurniture(last);
+        saveLayoutToStorage();
+        if (b.room && U.roomBounds[b.room]) enterFocusRoom(b.room);
+        if (window.innerWidth < 768) setMobileSidebar(false);
+        showToast(`'${b.name}' (${b.items.length}종)가 추가되었습니다!`);
+      });
+      bar.appendChild(btn);
+    });
+  }
+
+  let activeCat = 'all', furnSearchQuery = '';
+  const collapsedCats = new Set();
+
+  function renderCategoryPills() {
+    const bar = document.getElementById('catFilterBar'); bar.innerHTML = '';
+    CATALOG_CATEGORIES.forEach((cat) => {
+      const count = cat.id === 'all' ? FURNITURE_CATALOG.length : FURNITURE_CATALOG.filter((c) => c.cat === cat.id).length;
+      const act = activeCat === cat.id;
+      const btn = document.createElement('button');
+      btn.className = `px-2 py-1 rounded-lg text-[11px] font-medium flex items-center gap-1 transition border ${act ? 'bg-blue-600 text-white border-blue-500 shadow-sm' : 'bg-slate-800/90 text-slate-300 border-slate-700/70 hover:bg-slate-700'}`;
+      btn.innerHTML = `<span>${cat.name}</span><span class="text-[9.5px] opacity-75">${count}</span>`;
+      btn.addEventListener('click', () => { activeCat = cat.id; collapsedCats.delete(cat.id); renderCategoryPills(); renderCatalog(); });
+      bar.appendChild(btn);
+    });
+  }
+
+  function makeCatalogCard(spec) {
+    const btn = document.createElement('button');
+    const fullName = spec.brand ? `${spec.brand} ${spec.name}` : spec.name;
+    btn.className = 'p-2 rounded-xl bg-slate-800/75 hover:bg-slate-700/90 border border-slate-700/70 hover:border-blue-500/50 text-left transition flex flex-col gap-1 group';
+    btn.title = `${fullName} (${Math.round(spec.w * 1000)}×${Math.round(spec.d * 1000)}×${Math.round(spec.h * 1000)} mm)`;
+    btn.innerHTML = `
+      <div class="flex items-center justify-between w-full gap-1">
+        <div class="flex items-center gap-1 min-w-0">
+          <div class="w-6 h-6 rounded-lg flex items-center justify-center bg-slate-900/80 border border-slate-700 shrink-0"><i data-lucide="${spec.icon}" class="w-3.5 h-3.5 text-blue-300"></i></div>
+          ${getBrandBadgeHtml(spec.brand)}
+        </div>
+        <span class="text-[10px] font-bold text-blue-300 opacity-75 group-hover:opacity-100 shrink-0">+추가</span>
+      </div>
+      <div class="text-[11px] font-semibold text-slate-100 leading-tight line-clamp-2 w-full">${spec.name}</div>
+      <div class="text-[9.5px] text-slate-400 tabular-nums">${Math.round(spec.w * 100)}×${Math.round(spec.d * 100)}×${Math.round(spec.h * 100)}cm</div>`;
+    btn.addEventListener('click', () => {
+      if (!furnitureVisible) setFurnitureVisible(true);
+      let sxPos, szPos;
+      if (focusedRoomId && U.roomBounds[focusedRoomId]) {
+        const rb = U.roomBounds[focusedRoomId]; sxPos = (rb[0] + rb[2]) / 2; szPos = (rb[1] + rb[3]) / 2;
+      } else {
+        const sx = isMirrored ? -1 : 1;
+        sxPos = Math.max(U.bounds[0] + 0.5, Math.min(U.bounds[2] - 0.5, camState.target.x * sx + U.cx));
+        szPos = Math.max(U.bounds[1] + 0.5, Math.min(U.bounds[3] - 0.5, camState.target.z + U.cz));
+      }
+      addFurnitureItem({ type: spec.type, name: fullName, x: sxPos, z: szPos, rot: 0 }, true);
+      saveLayoutToStorage();
+      if (window.innerWidth < 768) setMobileSidebar(false);
+      showToast(`'${fullName}' 배치됨 · 드래그해 위치를 맞추세요`);
+    });
+    return btn;
+  }
+
+  function renderCatalog() {
+    const containerEl = document.getElementById('furnitureCatalogGrid'); containerEl.innerHTML = '';
+    const q = furnSearchQuery.trim().toLowerCase();
+    const targetCats = activeCat === 'all' ? CATALOG_CATEGORIES.filter((c) => c.id !== 'all') : CATALOG_CATEGORIES.filter((c) => c.id === activeCat);
+    let total = 0;
+    targetCats.forEach((cat) => {
+      const items = FURNITURE_CATALOG.filter((item) => {
+        if (item.cat !== cat.id) return false;
+        if (!q) return true;
+        return item.name.toLowerCase().includes(q) || (item.brand || '').toLowerCase().includes(q) || cat.name.toLowerCase().includes(q) || item.type.toLowerCase().includes(q);
+      });
+      if (items.length === 0) return;
+      total += items.length;
+      const section = document.createElement('div'); section.className = 'space-y-1.5';
+      const isCol = !q && activeCat === 'all' && collapsedCats.has(cat.id);
+      const header = document.createElement('button');
+      header.className = 'w-full flex items-center justify-between px-2 py-1 rounded-lg bg-slate-900/75 hover:bg-slate-800/90 border border-slate-700/60 transition';
+      header.innerHTML = `<span class="flex items-center gap-1.5 text-[11px] font-bold text-slate-200"><i data-lucide="${cat.icon}" class="w-3.5 h-3.5 ${cat.accent}"></i><span>${cat.name}</span><span class="text-[10px] font-medium px-1.5 rounded-full bg-slate-800 text-slate-400">${items.length}</span></span><i data-lucide="${isCol ? 'chevron-right' : 'chevron-down'}" class="w-3.5 h-3.5 text-slate-400"></i>`;
+      header.addEventListener('click', () => { if (collapsedCats.has(cat.id)) collapsedCats.delete(cat.id); else collapsedCats.add(cat.id); renderCatalog(); });
+      section.appendChild(header);
+      if (!isCol) {
+        const grid = document.createElement('div'); grid.className = 'grid grid-cols-2 gap-1.5';
+        items.forEach((s) => grid.appendChild(makeCatalogCard(s)));
+        section.appendChild(grid);
+      }
+      containerEl.appendChild(section);
+    });
+    if (total === 0) containerEl.innerHTML = '<div class="py-6 text-center text-xs text-slate-400">검색 결과가 없습니다</div>';
+    if (window.lucide) window.lucide.createIcons();
+  }
+
+  function renderFinishes() {
+    const fGrid = document.getElementById('floorFinishGrid');
+    FLOOR_FINISHES.forEach((f, idx) => {
+      const btn = document.createElement('button');
+      btn.className = `swatch-btn ${idx === 0 ? 'active' : ''} p-2 rounded-xl bg-slate-800/80 border border-slate-700 text-left flex items-center gap-2 hover:bg-slate-700 transition`;
+      btn.innerHTML = `<span class="w-6 h-6 rounded-lg shrink-0 border border-white/20" style="background:${f.preview}"></span><span class="text-[11px] font-medium text-slate-200 leading-tight">${f.name}</span>`;
+      btn.addEventListener('click', () => {
+        fGrid.querySelectorAll('.swatch-btn').forEach((b) => b.classList.remove('active')); btn.classList.add('active');
+        if (mainFloorMat.map) mainFloorMat.map.dispose(); mainFloorMat.map = f.tex(); mainFloorMat.needsUpdate = true;
+        showToast(`바닥재 변경: ${f.name}`);
+      });
+      fGrid.appendChild(btn);
+    });
+    const wGrid = document.getElementById('wallFinishGrid');
+    WALL_FINISHES.forEach((w, idx) => {
+      const btn = document.createElement('button');
+      btn.className = `swatch-btn ${idx === 0 ? 'active' : ''} p-2 rounded-xl bg-slate-800/80 border border-slate-700 text-left flex items-center gap-2 hover:bg-slate-700 transition`;
+      btn.innerHTML = `<span class="w-6 h-6 rounded-lg shrink-0 border border-white/20" style="background:${w.color}"></span><span class="text-[11px] font-medium text-slate-200 leading-tight">${w.name}</span>`;
+      btn.addEventListener('click', () => {
+        wGrid.querySelectorAll('.swatch-btn').forEach((b) => b.classList.remove('active')); btn.classList.add('active');
+        wallMat.color.set(w.color); showToast(`벽지 변경: ${w.name}`);
+      });
+      wGrid.appendChild(btn);
+    });
+    const aGrid = document.getElementById('artWallGrid');
+    ARTWALL_FINISHES.forEach((a, idx) => {
+      const btn = document.createElement('button');
+      btn.className = `swatch-btn ${idx === 0 ? 'active' : ''} p-2 rounded-xl bg-slate-800/80 border border-slate-700 text-left flex items-center gap-2 hover:bg-slate-700 transition`;
+      btn.innerHTML = `<span class="w-6 h-6 rounded-lg shrink-0 border border-white/20" style="background:${a.preview}"></span><span class="text-[11px] font-medium text-slate-200 leading-tight">${a.name}</span>`;
+      btn.addEventListener('click', () => {
+        aGrid.querySelectorAll('.swatch-btn').forEach((b) => b.classList.remove('active')); btn.classList.add('active');
+        if (artWallMat.map) artWallMat.map.dispose(); artWallMat.map = a.tex ? a.tex() : null; artWallMat.color.setHex(a.color); artWallMat.needsUpdate = true;
+        showToast(`아트월 변경: ${a.name}`);
+      });
+      aGrid.appendChild(btn);
+    });
+  }
+
+  function renderUnitRoomUI() {
+    document.getElementById('headerTitle').textContent = `제일풍경채 검단Ⅳ · ${U.title}`;
+    document.getElementById('headerSubtitle').textContent = U.subtitle;
+    document.getElementById('unitBadgeText').textContent = `${U.title} · ${U.badge}`;
+    document.getElementById('specTableTitle').textContent = `${U.title} 실측 치수표`;
+
+    // Spec cards
+    const sc = document.getElementById('specCardsGrid'); sc.innerHTML = '';
+    U.specCards.forEach((c) => {
+      const div = document.createElement('div');
+      div.className = c.accent ? 'bg-blue-950/60 border border-blue-500/30 rounded-lg px-2 py-1.5' : 'bg-slate-800/80 border border-slate-700 rounded-lg px-2 py-1.5';
+      div.innerHTML = `<div class="${c.accent ? 'text-blue-300' : 'text-slate-400'}">${c.label}</div><div class="text-white font-bold">${c.value}</div>`;
+      sc.appendChild(div);
+    });
+
+    // Room Presets (Sidebar + Quick Room Jump Bar)
+    const grid = document.getElementById('roomPresetGrid'); grid.innerHTML = '';
+    const qbar = document.getElementById('quickRoomBar'); qbar.innerHTML = '';
+    U.roomPresets.forEach((p) => {
+      const btn = document.createElement('button');
+      btn.className = 'py-2 px-2.5 rounded-lg bg-slate-800/80 hover:bg-blue-600/30 border border-slate-700 hover:border-blue-500/50 text-xs font-medium text-slate-200 text-left transition truncate';
+      btn.textContent = p.name;
+      btn.addEventListener('click', () => {
+        if (p.id === 'overview') exitFocusRoom(); else enterFocusRoom(p.id);
+        if (window.innerWidth < 768) setMobileSidebar(false);
+      });
+      grid.appendChild(btn);
+
+      const pill = document.createElement('button');
+      pill.dataset.room = p.id;
+      pill.className = `quick-room-pill px-2.5 py-1 rounded-full text-[11px] font-semibold whitespace-nowrap transition ${p.id === 'overview' ? 'bg-blue-600 text-white' : 'text-slate-300 hover:bg-slate-700/80'}`;
+      pill.textContent = p.short || p.name;
+      pill.addEventListener('click', () => {
+        if (p.id === 'overview') {
+          if (focusedRoomId) exitFocusRoom();
+          else { const ov = U.overviewCam; setCameraGoal(ov.pos[0], ov.pos[1], ov.pos[2], ov.r, ov.th, ov.ph); }
+        } else enterFocusRoom(p.id);
+      });
+      qbar.appendChild(pill);
+    });
+
+    // Room Dim Table
+    const tbl = document.getElementById('roomDimTable'); tbl.innerHTML = '';
+    U.roomDimSpecs.forEach((r) => {
+      const btn = document.createElement('button');
+      btn.className = 'w-full text-left px-2 py-1.5 rounded-lg bg-slate-800/70 hover:bg-teal-900/40 border border-slate-700/60 hover:border-teal-500/50 transition';
+      btn.innerHTML = `<div class="flex items-center justify-between"><span class="font-semibold text-slate-100">${r.name}</span><span class="font-bold text-teal-300 tabular-nums">${r.size}</span></div><div class="text-[10px] text-slate-400 mt-0.5">${r.note}</div>`;
+      btn.addEventListener('click', () => {
+        if (r.preset && U.roomBounds[r.preset]) enterFocusRoom(r.preset); else exitFocusRoom();
+        if (window.innerWidth < 768) setMobileSidebar(false);
+      });
+      tbl.appendChild(btn);
+    });
+
+    renderPhotoZoneButtons();
+    renderBundlePresets();
+    if (window.lucide) window.lucide.createIcons();
+  }
+
+  // =========================================================================
+  // 11. UNIT TYPE LOADER (Switch cleanly between 84A / 84B / 84C / 110A / 110B)
+  // =========================================================================
+  function loadUnitType(typeId, sharedItems = null, silent = false) {
+    if (!UNIT_TYPES[typeId]) typeId = '84A';
+    currentTypeId = typeId;
+    U = UNIT_TYPES[typeId];
+
+    // Highlight active type tab
+    document.querySelectorAll('.type-tab-btn').forEach((b) => {
+      const act = b.dataset.type === typeId;
+      b.classList.toggle('active', act);
+      b.classList.toggle('text-slate-300', !act);
+    });
+
+    // Reset room focus & measures for clean switch
+    focusedRoomId = null; isolateFocusedRoom = false;
+    clearAllMeasures();
+    clearAllFurniture();
+
+    // Build 3D architecture for this type
+    buildUnitGeometry(U);
+    renderUnitRoomUI();
+
+    // Load furniture: shared URL items > localStorage > default model-house preset
+    let loaded = false;
+    if (sharedItems && loadCompactItems(sharedItems)) {
+      loaded = true;
+    } else {
+      try {
+        const saved = localStorage.getItem(storageKey(typeId));
+        if (saved && loadCompactItems(JSON.parse(saved))) loaded = true;
+      } catch (_) {}
+    }
+    if (!loaded) {
+      U.defaultFurniture.forEach((cfg) => addFurnitureItem(cfg, false));
+    }
+
+    // Reapply current visual states
+    applyRoomIsolation();
+    if (photorealMode) {
+      photorealDownlights.visible = true; photorealDecorGroup.visible = true;
+      indirectLights.forEach((il) => { il.light.intensity = il.baseIntensity * 1.75; });
+      applyPhotoZone('living_art');
+    } else {
+      photorealDownlights.visible = false; photorealDecorGroup.visible = false;
+      ceilingGroup.visible = document.getElementById('chkCeiling').checked;
+      applyLighting(currentLightMode);
+      applyViewMode(viewMode === 'fp' ? 'full' : viewMode);
+      const ov = U.overviewCam;
+      setCameraGoal(ov.pos[0], ov.pos[1], ov.pos[2], ov.r, ov.th, ov.ph);
+    }
+    setDimDisplayMode(photorealMode ? 'off' : dimDisplayMode);
+    roomRulerGroup.visible = roomRulersVisible;
+    if (!silent) showToast(`${U.title} 평면도로 전환되었습니다`);
+  }
+
+  // =========================================================================
+  // 12. INSPECTOR, BUTTONS & FACTORY RESET WIRING
+  // =========================================================================
+  function renderItemColorSwatches(activeColor) {
+    const box = document.getElementById('itemColorSwatches'); box.innerHTML = '';
+    ITEM_COLORS.forEach((col) => {
+      const b = document.createElement('button');
+      b.className = `swatch-btn ${col.toLowerCase() === activeColor.toLowerCase() ? 'active' : ''} w-6 h-6 rounded-full border border-white/30 transition`;
+      b.style.background = col;
+      b.addEventListener('click', () => {
+        if (!selectedItem) return;
+        selectedItem.color = col;
+        if (selectedItem.mesh.userData.mainMat) selectedItem.mesh.userData.mainMat.color.set(col);
+        renderItemColorSwatches(col); saveLayoutToStorage();
+      });
+      box.appendChild(b);
+    });
+  }
+  function rotateSelected(deg) {
+    if (!selectedItem) return;
+    selectedItem.rot = (selectedItem.rot + deg) % 360;
+    selectedItem.mesh.rotation.y = (selectedItem.rot * Math.PI) / 180;
+    updateSelectedDimsText(); saveLayoutToStorage();
+  }
+  function deleteSelected() {
+    if (!selectedItem) return;
+    const name = selectedItem.name;
+    furnitureGroup.remove(selectedItem.mesh);
+    placedItems = placedItems.filter((it) => it.id !== selectedItem.id);
+    selectFurniture(null); updateItemCount(); saveLayoutToStorage();
+    showToast(`'${name}' 삭제됨`);
+  }
+
+  document.getElementById('btnRotLeft').addEventListener('click', () => rotateSelected(-15));
+  document.getElementById('btnRot90').addEventListener('click', () => rotateSelected(90));
+  document.getElementById('btnDeleteItem').addEventListener('click', deleteSelected);
+  document.getElementById('btnDeselect').addEventListener('click', () => selectFurniture(null));
+  document.getElementById('btnDuplicate').addEventListener('click', () => {
+    if (!selectedItem) return;
+    addFurnitureItem({
+      type: selectedItem.type, name: selectedItem.name,
+      x: Math.min(U.bounds[2] - 0.5, selectedItem.x + 0.45), z: Math.min(U.bounds[3] - 0.5, selectedItem.z + 0.45),
+      rot: selectedItem.rot, scaleX: selectedItem.scaleX, scaleZ: selectedItem.scaleZ, color: selectedItem.color
+    }, true);
+    saveLayoutToStorage(); showToast('가구가 복제되었습니다');
+  });
+
+  document.getElementById('sliderScaleX').addEventListener('input', (e) => {
+    if (!selectedItem) return;
+    selectedItem.scaleX = Number(e.target.value) / 100; selectedItem.mesh.scale.x = selectedItem.scaleX;
+    document.getElementById('valScaleX').textContent = `${e.target.value}%`;
+    updateSelectedDimsText(); updateSelectionRing(); saveLayoutToStorage();
+  });
+  document.getElementById('sliderScaleZ').addEventListener('input', (e) => {
+    if (!selectedItem) return;
+    selectedItem.scaleZ = Number(e.target.value) / 100; selectedItem.mesh.scale.z = selectedItem.scaleZ;
+    document.getElementById('valScaleZ').textContent = `${e.target.value}%`;
+    updateSelectedDimsText(); updateSelectionRing(); saveLayoutToStorage();
+  });
+  document.getElementById('inputWidthCm').addEventListener('change', (e) => {
+    if (!selectedItem) return;
+    const cm = Math.max(20, Math.min(500, Number(e.target.value) || Math.round(selectedItem.baseW * 100)));
+    selectedItem.scaleX = cm / (selectedItem.baseW * 100); selectedItem.mesh.scale.x = selectedItem.scaleX;
+    const pct = Math.round(selectedItem.scaleX * 100);
+    document.getElementById('sliderScaleX').value = Math.max(40, Math.min(200, pct));
+    document.getElementById('valScaleX').textContent = `${pct}%`;
+    updateSelectedDimsText(); updateSelectionRing(); saveLayoutToStorage();
+  });
+  document.getElementById('inputDepthCm').addEventListener('change', (e) => {
+    if (!selectedItem) return;
+    const cm = Math.max(20, Math.min(400, Number(e.target.value) || Math.round(selectedItem.baseD * 100)));
+    selectedItem.scaleZ = cm / (selectedItem.baseD * 100); selectedItem.mesh.scale.z = selectedItem.scaleZ;
+    const pct = Math.round(selectedItem.scaleZ * 100);
+    document.getElementById('sliderScaleZ').value = Math.max(40, Math.min(200, pct));
+    document.getElementById('valScaleZ').textContent = `${pct}%`;
+    updateSelectedDimsText(); updateSelectionRing(); saveLayoutToStorage();
+  });
+
+  // Type Tab Buttons
+  document.querySelectorAll('.type-tab-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      if (btn.dataset.type !== currentTypeId) loadUnitType(btn.dataset.type);
+    });
+  });
+
+  // Sidebar Tabs & Mobile Drawer
+  document.querySelectorAll('.tab-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.tab-btn').forEach((b) => { b.classList.remove('active'); b.classList.add('text-slate-400'); });
+      btn.classList.add('active'); btn.classList.remove('text-slate-400');
+      ['furniture', 'finishes', 'rooms'].forEach((t) => document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== btn.dataset.tab));
+    });
+  });
+  function setMobileSidebar(open) {
+    document.getElementById('sidebar').classList.toggle('open', open);
+    document.getElementById('mobileBackdrop').classList.toggle('hidden', !open);
+  }
+  document.getElementById('btnToggleSidebar').addEventListener('click', () => setMobileSidebar(!document.getElementById('sidebar').classList.contains('open')));
+  document.getElementById('btnCloseSidebar').addEventListener('click', () => setMobileSidebar(false));
+  document.getElementById('mobileBackdrop').addEventListener('click', () => setMobileSidebar(false));
+
+  // Header & Utility Buttons
+  document.getElementById('btnPhotoreal').addEventListener('click', () => setPhotorealMode(!photorealMode));
+  document.getElementById('btnSaveShare').addEventListener('click', saveAndCopyShareLink);
+  document.getElementById('btnShareLinkSidebar').addEventListener('click', saveAndCopyShareLink);
+  document.getElementById('btnRoomRulers').addEventListener('click', () => setRoomRulersVisible(!roomRulersVisible));
+  document.getElementById('chkRoomRulers').addEventListener('change', (e) => setRoomRulersVisible(e.target.checked));
+  document.getElementById('btnCloseRulers').addEventListener('click', () => setRoomRulersVisible(false));
+  document.getElementById('btnToggleFurniture').addEventListener('click', () => setFurnitureVisible(!furnitureVisible));
+  document.getElementById('btnBlueprintDims').addEventListener('click', () => setBlueprintMode(!blueprintActive));
+  document.getElementById('btnMeasure').addEventListener('click', () => setMeasureMode(!measureMode));
+  document.getElementById('btnExitMeasure').addEventListener('click', () => setMeasureMode(false));
+  document.getElementById('btnClearMeasures').addEventListener('click', () => { clearAllMeasures(); showToast('측정선을 모두 지웠습니다'); });
+  document.getElementById('btnExitFocusRoom').addEventListener('click', exitFocusRoom);
+  document.getElementById('btnToggleIsolate').addEventListener('click', () => { isolateFocusedRoom = !isolateFocusedRoom; applyRoomIsolation(); });
+
+  document.getElementById('btnViewFull').addEventListener('click', () => applyViewMode('full'));
+  document.getElementById('btnViewCutaway').addEventListener('click', () => applyViewMode('cutaway'));
+  document.getElementById('btnViewTop').addEventListener('click', () => applyViewMode('top'));
+  document.getElementById('btnViewFP').addEventListener('click', () => applyViewMode('fp'));
+  document.getElementById('btnExitFP').addEventListener('click', () => applyViewMode('full'));
+
+  document.getElementById('btnZoomIn').addEventListener('click', () => { camState.goalRadius = Math.max(1.4, camState.goalRadius * 0.8); });
+  document.getElementById('btnZoomOut').addEventListener('click', () => { camState.goalRadius = Math.min(MAX_RADIUS, camState.goalRadius * 1.32); });
+  document.getElementById('btnResetCam').addEventListener('click', () => {
+    if (focusedRoomId) exitFocusRoom();
+    else { const ov = U.overviewCam; setCameraGoal(ov.pos[0], ov.pos[1], ov.pos[2], ov.r, ov.th, ov.ph); }
+  });
+
+  document.getElementById('btnToggleLabels').addEventListener('click', () => {
+    const order = ['all', 'overall', 'off'];
+    setDimDisplayMode(order[(order.indexOf(dimDisplayMode) + 1) % order.length]);
+  });
+  document.getElementById('chkLabels').addEventListener('change', (e) => setDimDisplayMode(e.target.checked ? 'all' : 'off'));
+  document.querySelectorAll('.dim-mode-btn').forEach((b) => b.addEventListener('click', () => setDimDisplayMode(b.dataset.dim)));
+  document.querySelectorAll('.light-preset-btn').forEach((b) => b.addEventListener('click', () => applyLighting(b.dataset.light)));
+  document.getElementById('btnCycleLight').addEventListener('click', () => {
+    const order = ['day', 'sunset', 'night']; applyLighting(order[(order.indexOf(currentLightMode) + 1) % order.length]);
+  });
+  document.getElementById('chkIndirectLED').addEventListener('change', (e) => { indirectEnabled = e.target.checked; updateIndirectLights(); });
+
+  function setSnapEnabled(v) {
+    snapEnabled = v; document.getElementById('chkSnap').checked = v;
+    const btn = document.getElementById('btnToggleSnap');
+    btn.classList.toggle('bg-blue-600/20', v); btn.classList.toggle('text-blue-300', v);
+    btn.classList.toggle('bg-slate-800/80', !v); btn.classList.toggle('text-slate-400', !v);
+  }
+  document.getElementById('btnToggleSnap').addEventListener('click', () => setSnapEnabled(!snapEnabled));
+  document.getElementById('chkSnap').addEventListener('change', (e) => setSnapEnabled(e.target.checked));
+  document.getElementById('chkCeiling').addEventListener('change', (e) => { ceilingGroup.visible = e.target.checked; });
+  document.getElementById('chkMirror').addEventListener('change', (e) => {
+    isMirrored = e.target.checked; aptRoot.scale.x = isMirrored ? -1 : 1;
+    showToast(isMirrored ? '좌우 대칭 라인으로 반전했습니다' : '기본 평면도 방향으로 복원했습니다');
+  });
+  document.getElementById('furnSearchInput').addEventListener('input', (e) => { furnSearchQuery = e.target.value; renderCatalog(); });
+
+  // Mobile FP D-Pad
+  const fpMap = { up: 'ArrowUp', down: 'ArrowDown', left: 'ArrowLeft', right: 'ArrowRight' };
+  document.querySelectorAll('.fp-dir-btn').forEach((btn) => {
+    const code = fpMap[btn.dataset.fpdir];
+    const on = (e) => { e.preventDefault(); keysPressed[code] = true; };
+    const off = (e) => { e.preventDefault(); keysPressed[code] = false; };
+    btn.addEventListener('pointerdown', on); btn.addEventListener('pointerup', off);
+    btn.addEventListener('pointerleave', off); btn.addEventListener('pointercancel', off);
+  });
+
+  // Reset / Clear / Export / Import
+  function resetToFactoryDefaults() {
+    try { localStorage.removeItem(storageKey(currentTypeId)); } catch (_) {}
+    if (location.hash) history.replaceState(null, '', location.pathname + location.search);
+    if (photorealMode) setPhotorealMode(false);
+    if (blueprintActive) { blueprintActive = false; const b = document.getElementById('btnBlueprintDims'); b.classList.remove('bg-teal-600', 'text-white'); b.classList.add('bg-slate-800/85', 'text-teal-200'); }
+    if (measureMode) setMeasureMode(false);
+    clearAllMeasures();
+    if (roomRulersVisible) setRoomRulersVisible(false);
+    focusedRoomId = null; isolateFocusedRoom = false;
+
+    const f0 = FLOOR_FINISHES[0]; if (mainFloorMat.map) mainFloorMat.map.dispose(); mainFloorMat.map = f0.tex(); mainFloorMat.needsUpdate = true;
+    document.querySelectorAll('#floorFinishGrid .swatch-btn').forEach((b, i) => b.classList.toggle('active', i === 0));
+    wallMat.color.set(WALL_FINISHES[0].color);
+    document.querySelectorAll('#wallFinishGrid .swatch-btn').forEach((b, i) => b.classList.toggle('active', i === 0));
+    const a0 = ARTWALL_FINISHES[0]; if (artWallMat.map) artWallMat.map.dispose(); artWallMat.map = a0.tex(); artWallMat.color.setHex(a0.color); artWallMat.needsUpdate = true;
+    document.querySelectorAll('#artWallGrid .swatch-btn').forEach((b, i) => b.classList.toggle('active', i === 0));
+
+    isMirrored = false; aptRoot.scale.x = 1; document.getElementById('chkMirror').checked = false;
+    ceilingGroup.visible = false; document.getElementById('chkCeiling').checked = false;
+    setSnapEnabled(true); indirectEnabled = true; document.getElementById('chkIndirectLED').checked = true;
+    applyLighting('day');
+    if (!furnitureVisible) setFurnitureVisible(true);
+    camera.fov = 44; camera.updateProjectionMatrix();
+    applyViewMode('full'); applyRoomIsolation(); setDimDisplayMode('all');
+    clearAllFurniture();
+    U.defaultFurniture.forEach((cfg) => addFurnitureItem(cfg, false));
+    const ov = U.overviewCam; setCameraGoal(ov.pos[0], ov.pos[1], ov.pos[2], ov.r, ov.th, ov.ph);
+    if (window.innerWidth < 768) setMobileSidebar(false);
+    showToast(`[${U.title}] 모든 배치와 설정이 초기 기본값으로 복원되었습니다`);
+  }
+  document.getElementById('btnFullReset').addEventListener('click', resetToFactoryDefaults);
+  document.getElementById('btnFullResetSidebar').addEventListener('click', resetToFactoryDefaults);
+  document.getElementById('btnResetModelHouse').addEventListener('click', () => {
+    clearAllFurniture(); U.defaultFurniture.forEach((cfg) => addFurnitureItem(cfg, false)); saveLayoutToStorage();
+    showToast(`${U.title} 기본 가구 배치를 복원했습니다`);
+  });
+  document.getElementById('btnClearFurniture').addEventListener('click', () => {
+    clearAllFurniture(); saveLayoutToStorage(); showToast('이동식 가구를 모두 비웠습니다');
+  });
+  document.getElementById('btnExportJSON').addEventListener('click', () => {
+    const payload = { type: currentTypeId, items: serializeLayout() };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob); const a = document.createElement('a');
+    a.href = url; a.download = `GS_JP3APT_${currentTypeId}_layout.json`; a.click(); URL.revokeObjectURL(url);
+    showToast(`${currentTypeId} 배치 파일(JSON)을 저장했습니다`);
+  });
+  document.getElementById('btnImportJSON').addEventListener('click', () => document.getElementById('fileImportInput').click());
+  document.getElementById('fileImportInput').addEventListener('change', (e) => {
+    const file = e.target.files[0]; if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const data = JSON.parse(reader.result);
+        if (data.type && UNIT_TYPES[data.type] && data.type !== currentTypeId) {
+          loadUnitType(data.type, data.items);
+        } else if (Array.isArray(data.items)) {
+          loadCompactItems(data.items); saveLayoutToStorage();
+        }
+        showToast('배치 파일을 불러왔습니다');
+      } catch (_) { showToast('올바른 JSON 파일이 아닙니다'); }
+    };
+    reader.readAsText(file); e.target.value = '';
+  });
+
+  // =========================================================================
+  // 13. PROJECTION, RESIZE & ANIMATION LOOP
+  // =========================================================================
+  const projVec = new THREE.Vector3();
+  function projectEl(el, localPos, w, h) {
+    projVec.copy(localPos);
+    if (isMirrored) projVec.x = -projVec.x;
+    projVec.project(camera);
+    if (projVec.z > 1) { el.style.opacity = '0'; return; }
+    el.style.left = `${(projVec.x * 0.5 + 0.5) * w}px`;
+    el.style.top = `${(-projVec.y * 0.5 + 0.5) * h}px`;
+    el.style.opacity = '1';
+  }
+
+  function updateLabelsProjection() {
+    const hasMeasures = savedMeasures.length > 0 || !!previewLabelEl;
+    const showAny = labelsVisible || roomRulersVisible || hasMeasures;
+    const layer = document.getElementById('labelsLayer');
+    if (!showAny || viewMode === 'fp') { layer.style.display = 'none'; return; }
+    layer.style.display = 'block';
+    const w = container.clientWidth, h = container.clientHeight;
+
+    for (const item of labelEls) {
+      let show = false;
+      if (focusedRoomId) show = false;
+      else if (dimDisplayMode === 'all') show = true;
+      else if (dimDisplayMode === 'overall') show = item.group === 'overall' || item.group === 'room';
+      if (!show) { item.el.style.opacity = '0'; item.el.style.pointerEvents = 'none'; continue; }
+      item.el.style.pointerEvents = item.focusId ? 'auto' : 'none';
+      projectEl(item.el, item.pos, w, h);
+    }
+    for (const rb of rulerBadgeEls) {
+      const show = roomRulersVisible && (!focusedRoomId || !isolateFocusedRoom || rb.roomId === focusedRoomId);
+      if (!show) { rb.el.style.opacity = '0'; continue; }
+      projectEl(rb.el, rb.pos, w, h);
+    }
+    for (const m of savedMeasures) projectEl(m.el, m.pos, w, h);
+    if (previewLabelEl && previewLabelEl._pos) projectEl(previewLabelEl, previewLabelEl._pos, w, h);
+  }
+
+  function handleResize() {
+    const w = container.clientWidth || window.innerWidth, h = container.clientHeight || window.innerHeight;
+    camera.aspect = w / h; camera.updateProjectionMatrix(); renderer.setSize(w, h, false);
+  }
+  window.addEventListener('resize', handleResize);
+  if (window.ResizeObserver) new ResizeObserver(handleResize).observe(container);
+
+  let prevTime = performance.now();
+  function animate(now) {
+    requestAnimationFrame(animate);
+    const dt = Math.min(0.05, (now - prevTime) / 1000); prevTime = now;
+    if (viewMode === 'fp') {
+      const speed = 2.6 * dt;
+      const fwd = new THREE.Vector3(-Math.sin(camState.fpYaw), 0, -Math.cos(camState.fpYaw));
+      const rgt = new THREE.Vector3(Math.cos(camState.fpYaw), 0, -Math.sin(camState.fpYaw));
+      if (keysPressed['KeyW'] || keysPressed['ArrowUp']) camState.fpPos.addScaledVector(fwd, speed);
+      if (keysPressed['KeyS'] || keysPressed['ArrowDown']) camState.fpPos.addScaledVector(fwd, -speed);
+      if (keysPressed['KeyD'] || keysPressed['ArrowRight']) camState.fpPos.addScaledVector(rgt, speed);
+      if (keysPressed['KeyA'] || keysPressed['ArrowLeft']) camState.fpPos.addScaledVector(rgt, -speed);
+      camState.fpPos.x = Math.max(px(U.bounds[0] + 0.2), Math.min(px(U.bounds[2] - 0.2), camState.fpPos.x));
+      camState.fpPos.z = Math.max(pz(U.bounds[1] + 0.2), Math.min(pz(U.bounds[3] - 0.2), camState.fpPos.z));
+      camera.position.copy(camState.fpPos);
+      camera.lookAt(camState.fpPos.clone().add(new THREE.Vector3(
+        -Math.sin(camState.fpYaw) * Math.cos(camState.fpPitch),
+        Math.sin(camState.fpPitch),
+        -Math.cos(camState.fpYaw) * Math.cos(camState.fpPitch)
+      )));
+    } else {
+      const lerp = 1 - Math.exp(-9 * dt);
+      camState.target.lerp(camState.goalTarget, lerp);
+      camState.radius += (camState.goalRadius - camState.radius) * lerp;
+      camState.theta += (camState.goalTheta - camState.theta) * lerp;
+      camState.phi += (camState.goalPhi - camState.phi) * lerp;
+      camera.position.set(
+        camState.target.x + camState.radius * Math.sin(camState.phi) * Math.sin(camState.theta),
+        camState.target.y + camState.radius * Math.cos(camState.phi),
+        camState.target.z + camState.radius * Math.sin(camState.phi) * Math.cos(camState.theta)
+      );
+      camera.lookAt(camState.target);
+    }
+    updateLabelsProjection();
+    renderer.render(scene, camera);
+  }
+
+  // =========================================================================
+  // 14. INITIALIZE APP (Parse URL Share Hash #type=84B&layout=...)
+  // =========================================================================
+  renderCategoryPills();
+  renderCatalog();
+  renderFinishes();
+  handleResize();
+
+  let initType = '84A', initItems = null;
+  if (location.hash && location.hash.length > 1) {
+    try {
+      const params = new URLSearchParams(location.hash.slice(1));
+      const t = params.get('type');
+      if (t && UNIT_TYPES[t]) initType = t;
+      const raw = params.get('layout');
+      if (raw) {
+        const json = decodeURIComponent(escape(atob(decodeURIComponent(raw))));
+        initItems = JSON.parse(json);
+      }
+    } catch (_) {}
+  }
+
+  loadUnitType(initType, initItems, true);
+  camState.radius = camState.goalRadius;
+  if (initItems) showToast(`공유된 ${initType} 인테리어 배치를 불러왔습니다`);
+  if (window.lucide) window.lucide.createIcons();
+  requestAnimationFrame(animate);
+})();
+</script>
+</body>
+</html>
