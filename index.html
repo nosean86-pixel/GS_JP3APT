@@ -189,19 +189,22 @@
       </div>
     </div>
 
-    <!-- Row 2: View Mode Bar (3D 풀뷰 / 컷어웨이 / 2D 평면 / 1인칭) + Compact Type Info -->
+    <!-- Row 2: View Mode Bar (3D 풀뷰 / 컷어웨이 / 2D 평면 / 플랫 도면 / 1인칭) + Compact Controls -->
     <div class="flex items-center justify-between gap-2">
-      <div class="w-full md:w-auto grid grid-cols-4 md:flex items-center gap-1 bg-slate-900/75 p-0.5 rounded-xl border border-slate-700/70">
-        <button id="btnViewFull" class="mode-btn active px-2.5 py-1 rounded-lg text-[11px] font-medium border border-transparent flex items-center justify-center gap-1 whitespace-nowrap transition">
+      <div class="w-full md:w-auto grid grid-cols-5 md:flex items-center gap-1 bg-slate-900/75 p-0.5 rounded-xl border border-slate-700/70">
+        <button id="btnViewFull" class="mode-btn active px-2 md:px-2.5 py-1 rounded-lg text-[10.5px] md:text-[11px] font-medium border border-transparent flex items-center justify-center gap-1 whitespace-nowrap transition">
           <i data-lucide="box" class="w-3.5 h-3.5"></i><span>3D 풀뷰</span>
         </button>
-        <button id="btnViewCutaway" class="mode-btn px-2.5 py-1 rounded-lg text-[11px] font-medium text-slate-300 hover:text-white border border-transparent flex items-center justify-center gap-1 whitespace-nowrap transition">
+        <button id="btnViewCutaway" class="mode-btn px-2 md:px-2.5 py-1 rounded-lg text-[10.5px] md:text-[11px] font-medium text-slate-300 hover:text-white border border-transparent flex items-center justify-center gap-1 whitespace-nowrap transition">
           <i data-lucide="layers" class="w-3.5 h-3.5"></i><span>컷어웨이</span>
         </button>
-        <button id="btnViewTop" class="mode-btn px-2.5 py-1 rounded-lg text-[11px] font-medium text-slate-300 hover:text-white border border-transparent flex items-center justify-center gap-1 whitespace-nowrap transition">
+        <button id="btnViewTop" class="mode-btn px-2 md:px-2.5 py-1 rounded-lg text-[10.5px] md:text-[11px] font-medium text-slate-300 hover:text-white border border-transparent flex items-center justify-center gap-1 whitespace-nowrap transition">
           <i data-lucide="map" class="w-3.5 h-3.5"></i><span>2D 평면</span>
         </button>
-        <button id="btnViewFP" class="mode-btn px-2.5 py-1 rounded-lg text-[11px] font-medium text-slate-300 hover:text-white border border-transparent flex items-center justify-center gap-1 whitespace-nowrap transition">
+        <button id="btnViewFlat" class="mode-btn px-2 md:px-2.5 py-1 rounded-lg text-[10.5px] md:text-[11px] font-medium text-teal-200 hover:text-white border border-transparent flex items-center justify-center gap-1 whitespace-nowrap transition" title="3D가 아닌 순수 평면도(모든 치수 표시 · 이동/확대 전용)">
+          <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i><span>플랫 도면</span>
+        </button>
+        <button id="btnViewFP" class="mode-btn px-2 md:px-2.5 py-1 rounded-lg text-[10.5px] md:text-[11px] font-medium text-slate-300 hover:text-white border border-transparent flex items-center justify-center gap-1 whitespace-nowrap transition">
           <i data-lucide="footprints" class="w-3.5 h-3.5"></i><span>1인칭</span>
         </button>
       </div>
@@ -384,6 +387,27 @@
     <main id="viewportContainer" class="flex-1 relative min-w-0 min-h-0 bg-slate-950 overflow-hidden">
       <canvas id="viewport"></canvas>
       <div id="labelsLayer" class="absolute inset-0 pointer-events-none overflow-hidden z-10"></div>
+
+      <!-- Pure Flat 2D Architectural Blueprint Layer (Pan + Zoom ONLY, No 3D Rotation!) -->
+      <div id="flatBlueprintLayer" class="hidden absolute inset-0 z-25 bg-white select-none" style="z-index:24;">
+        <canvas id="flatBlueprintCanvas" class="w-full h-full block cursor-grab" style="touch-action:none;"></canvas>
+        <!-- Flat Blueprint Controls Pill -->
+        <div class="absolute top-3 left-1/2 -translate-x-1/2 max-w-[95%] glass-panel px-2.5 py-1.5 rounded-2xl md:rounded-full flex flex-wrap items-center justify-center gap-1.5 shadow-xl border border-teal-400/45 text-[11px]">
+          <span class="font-bold text-teal-300 flex items-center gap-1 px-1"><i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i><span id="flatModeTitle">84A㎡ 플랫 평면도</span></span>
+          <span class="text-slate-400 hidden sm:inline text-[10px]">드래그: 이동 · 휠/핀치: 확대축소 (회전 잠금)</span>
+          <button id="btnFlatTheme" class="px-2 py-0.5 rounded-full bg-slate-700 hover:bg-slate-600 text-slate-100 font-medium transition">다크 도면</button>
+          <button id="btnFlatFurn" class="px-2 py-0.5 rounded-full bg-blue-600/80 hover:bg-blue-600 text-white font-medium transition">가구 표시</button>
+          <button id="btnFlatOpenings" class="px-2 py-0.5 rounded-full bg-teal-600/80 hover:bg-teal-600 text-white font-medium transition">창호·문 치수</button>
+          <button id="btnFlatExportPng" class="px-2 py-0.5 rounded-full bg-emerald-600/80 hover:bg-emerald-600 text-white font-medium flex items-center gap-1 transition"><i data-lucide="download" class="w-3 h-3"></i>PNG 저장</button>
+          <button id="btnExitFlat" class="px-2.5 py-0.5 rounded-full bg-rose-600/80 hover:bg-rose-600 text-white font-semibold transition">3D로 복귀</button>
+        </div>
+        <!-- Flat Blueprint Zoom & Fit Controls -->
+        <div class="absolute bottom-4 left-3 flex flex-col gap-1.5">
+          <button id="btnFlatZoomIn" class="w-10 h-10 rounded-xl glass-panel hover:bg-slate-700/90 text-slate-100 flex items-center justify-center shadow-lg active:scale-95 transition" title="확대"><i data-lucide="plus" class="w-4 h-4"></i></button>
+          <button id="btnFlatZoomOut" class="w-10 h-10 rounded-xl glass-panel hover:bg-slate-700/90 text-slate-100 flex items-center justify-center shadow-lg active:scale-95 transition" title="축소"><i data-lucide="minus" class="w-4 h-4"></i></button>
+          <button id="btnFlatFit" class="w-10 h-10 rounded-xl glass-panel hover:bg-slate-700/90 text-teal-300 flex items-center justify-center shadow-lg active:scale-95 transition" title="도면 전체 맞춤"><i data-lucide="maximize-2" class="w-4 h-4"></i></button>
+        </div>
+      </div>
 
       <!-- Quick Room Jump Bar -->
       <div id="quickRoomBar" class="absolute top-2.5 left-1/2 -translate-x-1/2 max-w-[94%] glass-panel px-1.5 py-1 rounded-full flex items-center gap-1 overflow-x-auto no-scrollbar shadow-lg z-20 border border-slate-700/70"></div>
@@ -1190,6 +1214,7 @@
     placedItems.push(record);
     updateItemCount();
     if (selectAfter) selectFurniture(record);
+    if (flatMode) renderFlatBlueprint();
     return record;
   }
 
@@ -1322,14 +1347,16 @@
   }
 
   function applyViewMode(mode) {
+    if (flatMode && mode !== 'flat') setFlatBlueprintMode(false, false);
     viewMode = mode;
     document.querySelectorAll('.mode-btn').forEach((b) => { b.classList.remove('active', 'text-white'); b.classList.add('text-slate-300'); });
-    const mapBtn = { full: 'btnViewFull', cutaway: 'btnViewCutaway', top: 'btnViewTop', fp: 'btnViewFP' };
+    const mapBtn = { full: 'btnViewFull', cutaway: 'btnViewCutaway', top: 'btnViewTop', flat: 'btnViewFlat', fp: 'btnViewFP' };
     const ab = document.getElementById(mapBtn[mode]);
     if (ab) { ab.classList.add('active', 'text-white'); ab.classList.remove('text-slate-300'); }
     document.getElementById('fpBanner').classList.toggle('hidden', mode !== 'fp');
     document.getElementById('fpTouchPad').classList.toggle('hidden', mode !== 'fp');
-    document.getElementById('touchZoomBar').classList.toggle('hidden', mode === 'fp');
+    document.getElementById('touchZoomBar').classList.toggle('hidden', mode === 'fp' || mode === 'flat');
+    if (mode === 'flat') return;
 
     const isLow = mode === 'cutaway' || mode === 'top';
     wallMeshes.forEach((w) => {
@@ -1348,7 +1375,8 @@
     const ov = U.overviewCam;
     if (mode === 'top') {
       ceilingGroup.visible = false; document.getElementById('chkCeiling').checked = false;
-      setCameraGoal(0, 0, 0, ov.r * 1.14, 0.001, 0.04);
+      setCameraGoal(0, 0, 0, ov.r * 1.14, 0.0001, 0.02);
+      showToast('2D 평면 모드 (회전 잠금 · 드래그 이동 / 휠 확대축소)');
     } else if (mode === 'cutaway') {
       ceilingGroup.visible = false; document.getElementById('chkCeiling').checked = false;
       setCameraGoal(ov.pos[0], 0.4, ov.pos[2], ov.r * 0.96, 0.42, 0.82);
@@ -1521,20 +1549,504 @@
     }
   }
 
-  function setBlueprintMode(on) {
+  // =========================================================================
+  // 7B. PURE FLAT 2D ARCHITECTURAL BLUEPRINT RENDERER (Pan + Zoom ONLY, No Rotation!)
+  // =========================================================================
+  let flatMode = false;
+  let flatDarkTheme = false;
+  let flatShowFurn = true;
+  let flatShowOpenings = true;
+  const flatLayer = document.getElementById('flatBlueprintLayer');
+  const flatCanvas = document.getElementById('flatBlueprintCanvas');
+  const flatCtx = flatCanvas.getContext('2d');
+  const flatState = { ox: 0, oy: 0, scale: 45, minScale: 16, maxScale: 240 };
+
+  function fitFlatBlueprint() {
+    const w = container.clientWidth || window.innerWidth;
+    const h = container.clientHeight || window.innerHeight;
+    const planW = (U.bounds[2] - U.bounds[0]) + 4.4;
+    const planD = (U.bounds[3] - U.bounds[1]) + 4.4;
+    const sc = Math.min((w * 0.88) / planW, (h * 0.82) / planD);
+    flatState.scale = Math.max(flatState.minScale, Math.min(flatState.maxScale, sc));
+    flatState.ox = w / 2;
+    flatState.oy = h / 2 + 12;
+    renderFlatBlueprint();
+  }
+
+  function renderFlatBlueprint() {
+    if (!flatMode) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const cw = container.clientWidth || window.innerWidth;
+    const ch = container.clientHeight || window.innerHeight;
+    if (flatCanvas.width !== Math.floor(cw * dpr) || flatCanvas.height !== Math.floor(ch * dpr)) {
+      flatCanvas.width = Math.floor(cw * dpr);
+      flatCanvas.height = Math.floor(ch * dpr);
+    }
+    const ctx = flatCtx;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    const dark = flatDarkTheme;
+    const bgCol = dark ? '#0b1628' : '#f8fafc';
+    const gridMinor = dark ? 'rgba(56,189,248,0.06)' : 'rgba(148,163,184,0.16)';
+    const gridMajor = dark ? 'rgba(56,189,248,0.14)' : 'rgba(148,163,184,0.34)';
+    const floorMain = dark ? '#132642' : '#fcf9f2';
+    const floorTile = dark ? '#18304f' : '#eef2f6';
+    const floorBath = dark ? '#1d3657' : '#e2e8f0';
+    const floorEntry = dark ? '#1b3252' : '#f1f5f9';
+    const wallExt = dark ? '#e2e8f0' : '#0f172a';
+    const wallInt = dark ? '#94a3b8' : '#334155';
+    const textMain = dark ? '#f8fafc' : '#0f172a';
+    const textSub = dark ? '#93c5fd' : '#475569';
+    const dimBlue = dark ? '#60a5fa' : '#1d4ed8';
+    const dimCyan = dark ? '#22d3ee' : '#0e7490';
+    const dimAmber = dark ? '#fbbf24' : '#b45309';
+
+    ctx.fillStyle = bgCol;
+    ctx.fillRect(0, 0, cw, ch);
+
+    const sc = flatState.scale;
+    const sx = isMirrored ? -1 : 1;
+    const toX = (mx) => flatState.ox + (mx - U.cx) * sx * sc;
+    const toY = (mz) => flatState.oy + (mz - U.cz) * sc;
+
+    // 1. 500mm / 1,000mm Architectural Grid
+    const startMX = Math.floor((-flatState.ox / sc) - 2) + Math.floor(U.cx);
+    const endMX = Math.ceil(((cw - flatState.ox) / sc) + 2) + Math.ceil(U.cx);
+    const startMZ = Math.floor((-flatState.oy / sc) - 2) + Math.floor(U.cz);
+    const endMZ = Math.ceil(((ch - flatState.oy) / sc) + 2) + Math.ceil(U.cz);
+
+    ctx.lineWidth = 1;
+    for (let gx = startMX; gx <= endMX; gx += 0.5) {
+      const x = toX(gx);
+      ctx.strokeStyle = Math.abs(gx % 1) < 0.01 ? gridMajor : gridMinor;
+      ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, ch); ctx.stroke();
+    }
+    for (let gz = startMZ; gz <= endMZ; gz += 0.5) {
+      const y = toY(gz);
+      ctx.strokeStyle = Math.abs(gz % 1) < 0.01 ? gridMajor : gridMinor;
+      ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(cw, y); ctx.stroke();
+    }
+
+    // 2. Floor Zones
+    const fColMap = { main: floorMain, tile: floorTile, bath: floorBath, entry: floorEntry };
+    U.floors.forEach((f) => {
+      const x1 = toX(f.x1), x2 = toX(f.x2), y1 = toY(f.z1), y2 = toY(f.z2);
+      ctx.fillStyle = fColMap[f.mat] || floorMain;
+      ctx.fillRect(Math.min(x1, x2), Math.min(y1, y2), Math.abs(x2 - x1), Math.abs(y2 - y1));
+    });
+
+    // 3. Built-in Fixtures (Clean 2D CAD Symbols)
+    ctx.save();
+    (U.builtIns || []).forEach((bi) => {
+      const cx = toX(bi.x), cy = toY(bi.z);
+      ctx.strokeStyle = dark ? 'rgba(148,163,184,0.65)' : '#64748b';
+      ctx.fillStyle = dark ? 'rgba(30,58,95,0.55)' : 'rgba(226,232,240,0.75)';
+      ctx.lineWidth = 1.2;
+      if (bi.kind === 'counter' || bi.kind === 'fridge_bank' || bi.kind === 'shoe' || bi.kind === 'closet' || bi.kind === 'pantry') {
+        const w = bi.w * sc, d = bi.d * sc;
+        ctx.fillRect(cx - w / 2, cy - d / 2, w, d);
+        ctx.strokeRect(cx - w / 2, cy - d / 2, w, d);
+        if (bi.sink) {
+          ctx.strokeStyle = dark ? '#38bdf8' : '#0284c7';
+          ctx.strokeRect(toX(bi.sink[0]) - 0.34 * sc, toY(bi.sink[1]) - 0.21 * sc, 0.68 * sc, 0.42 * sc);
+        }
+        if (bi.cooktop) {
+          const kx = toX(bi.cooktop[0]), ky = toY(bi.cooktop[1]);
+          ctx.strokeStyle = dark ? '#fb923c' : '#ea580c';
+          ctx.strokeRect(kx - 0.26 * sc, ky - 0.24 * sc, 0.52 * sc, 0.48 * sc);
+          [[-0.10, -0.09], [0.10, -0.09], [0, 0.10]].forEach(([ox, oz]) => {
+            ctx.beginPath(); ctx.arc(kx + ox * sc, ky + oz * sc, 0.075 * sc, 0, Math.PI * 2); ctx.stroke();
+          });
+        }
+      } else if (bi.kind === 'bath_tub') {
+        const tw = bi.w * 0.9 * sc, td = 0.72 * sc;
+        const ty = toY(bi.z - bi.d / 2 + 0.42);
+        ctx.strokeRect(cx - tw / 2, ty - td / 2, tw, td);
+        ctx.beginPath(); ctx.ellipse(cx, ty, tw * 0.42, td * 0.36, 0, 0, Math.PI * 2); ctx.stroke();
+      } else if (bi.kind === 'bath_shower') {
+        const sw = bi.w * 0.9 * sc;
+        const sy = toY(bi.z - 0.22);
+        ctx.strokeStyle = dark ? '#38bdf8' : '#0284c7';
+        ctx.beginPath(); ctx.moveTo(cx - sw / 2, sy); ctx.lineTo(cx + sw / 2, sy); ctx.stroke();
+      } else if (bi.kind === 'washer') {
+        const w = 0.70 * sc;
+        ctx.fillRect(cx - w / 2, cy - w / 2, w, w); ctx.strokeRect(cx - w / 2, cy - w / 2, w, w);
+        ctx.beginPath(); ctx.arc(cx, cy, w * 0.34, 0, Math.PI * 2); ctx.stroke();
+      } else if (bi.kind === 'hatch') {
+        const w = 0.72 * sc;
+        ctx.strokeRect(cx - w / 2, cy - w / 2, w, w);
+        ctx.beginPath(); ctx.moveTo(cx - w / 2, cy - w / 2); ctx.lineTo(cx + w / 2, cy + w / 2);
+        ctx.moveTo(cx + w / 2, cy - w / 2); ctx.lineTo(cx - w / 2, cy + w / 2); ctx.stroke();
+      } else if (bi.kind === 'ac_out') {
+        const w = 0.90 * sc, d = 0.42 * sc;
+        ctx.strokeRect(cx - w / 2, cy - d / 2, w, d);
+      }
+    });
+    ctx.restore();
+
+    // 4. Placed Furniture Footprints (optional)
+    if (flatShowFurn && furnitureVisible) {
+      placedItems.forEach((it) => {
+        const fx = toX(it.x), fy = toY(it.z);
+        const fw = it.baseW * it.scaleX * sc;
+        const fd = it.baseD * it.scaleZ * sc;
+        ctx.save();
+        ctx.translate(fx, fy);
+        ctx.rotate(-(it.rot * Math.PI / 180) * sx);
+        ctx.fillStyle = dark ? 'rgba(59,130,246,0.18)' : 'rgba(59,130,246,0.12)';
+        ctx.strokeStyle = dark ? 'rgba(96,165,250,0.75)' : 'rgba(37,99,235,0.65)';
+        ctx.lineWidth = 1.2;
+        ctx.fillRect(-fw / 2, -fd / 2, fw, fd);
+        ctx.strokeRect(-fw / 2, -fd / 2, fw, fd);
+        if (sc > 32 && fw > 28 && fd > 18) {
+          ctx.fillStyle = dark ? '#bfdbfe' : '#1e3a8a';
+          ctx.font = `600 ${Math.min(11, Math.max(8, sc * 0.17))}px "Noto Sans KR", sans-serif`;
+          ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          const shortName = it.name.length > 10 ? it.name.slice(0, 10) : it.name;
+          ctx.fillText(shortName, 0, -4);
+          ctx.font = `500 ${Math.min(9.5, Math.max(7.5, sc * 0.14))}px Inter, sans-serif`;
+          ctx.fillText(`${Math.round(it.baseW * it.scaleX * 100)}×${Math.round(it.baseD * it.scaleZ * 100)}`, 0, 7);
+        }
+        ctx.restore();
+      });
+    }
+
+    // 5. Architectural Walls, Window CAD Symbols, Door Swing Arcs & Opening Widths
+    const openingCallouts = [];
+    U.walls.forEach((wSpec) => {
+      const dx = wSpec.x2 - wSpec.x1, dz = wSpec.z2 - wSpec.z1;
+      const len = Math.hypot(dx, dz);
+      if (len < 0.01) return;
+      const ux = dx / len, uz = dz / len;
+      const thickPx = Math.max(2.5, (wSpec.t || 0.14) * sc);
+      const col = wSpec.mat === 'ext' ? wallExt : wallInt;
+      const sorted = [...(wSpec.openings || [])].sort((a, b) => a.offset - b.offset);
+
+      let cursor = 0;
+      const drawWallSeg = (a, b) => {
+        if (b - a < 0.005) return;
+        ctx.strokeStyle = col;
+        ctx.lineWidth = thickPx;
+        ctx.lineCap = 'square';
+        ctx.beginPath();
+        ctx.moveTo(toX(wSpec.x1 + ux * a), toY(wSpec.z1 + uz * a));
+        ctx.lineTo(toX(wSpec.x1 + ux * b), toY(wSpec.z1 + uz * b));
+        ctx.stroke();
+      };
+
+      sorted.forEach((op) => {
+        const st = Math.max(cursor, op.offset);
+        const en = Math.min(len, st + op.width);
+        drawWallSeg(cursor, st);
+
+        const p1x = toX(wSpec.x1 + ux * st), p1y = toY(wSpec.z1 + uz * st);
+        const p2x = toX(wSpec.x1 + ux * en), p2y = toY(wSpec.z1 + uz * en);
+        const midX = (p1x + p2x) / 2, midY = (p1y + p2y) / 2;
+
+        if (op.type === 'window') {
+          ctx.strokeStyle = dark ? '#38bdf8' : '#0284c7';
+          ctx.lineWidth = Math.max(2, thickPx * 0.72);
+          ctx.beginPath(); ctx.moveTo(p1x, p1y); ctx.lineTo(p2x, p2y); ctx.stroke();
+          ctx.strokeStyle = dark ? '#0b1628' : '#ffffff';
+          ctx.lineWidth = Math.max(1, thickPx * 0.32);
+          ctx.beginPath(); ctx.moveTo(p1x, p1y); ctx.lineTo(p2x, p2y); ctx.stroke();
+          if (flatShowOpenings) openingCallouts.push({ x: midX, y: midY, text: `창 ${Math.round(op.width * 1000)}`, kind: 'win' });
+        } else if (op.type === 'slider') {
+          ctx.strokeStyle = dark ? '#67e8f9' : '#0891b2';
+          ctx.lineWidth = 2;
+          ctx.setLineDash([4, 3]);
+          ctx.beginPath(); ctx.moveTo(p1x, p1y); ctx.lineTo(p2x, p2y); ctx.stroke();
+          ctx.setLineDash([]);
+          if (flatShowOpenings) openingCallouts.push({ x: midX, y: midY, text: `슬라이딩 ${Math.round(op.width * 1000)}`, kind: 'door' });
+        } else if (op.type === 'door') {
+          // True architectural 90-deg door leaf & swing arc
+          const rPx = Math.hypot(p2x - p1x, p2y - p1y);
+          const baseAng = Math.atan2(p2y - p1y, p2x - p1x);
+          const sw = (op.swing || 1) * sx;
+          const endAng = baseAng + sw * (Math.PI / 2);
+          ctx.strokeStyle = dark ? '#f8fafc' : '#1e293b';
+          ctx.lineWidth = 1.8;
+          ctx.beginPath(); ctx.moveTo(p1x, p1y); ctx.lineTo(p1x + Math.cos(endAng) * rPx, p1y + Math.sin(endAng) * rPx); ctx.stroke();
+          ctx.strokeStyle = dark ? 'rgba(148,163,184,0.55)' : 'rgba(71,85,105,0.48)';
+          ctx.lineWidth = 1;
+          ctx.setLineDash([3, 3]);
+          ctx.beginPath(); ctx.arc(p1x, p1y, rPx, baseAng, endAng, sw < 0); ctx.stroke();
+          ctx.setLineDash([]);
+          if (flatShowOpenings) openingCallouts.push({ x: midX, y: midY, text: `문 ${Math.round(op.width * 1000)}`, kind: 'door' });
+        }
+        cursor = en;
+      });
+      drawWallSeg(cursor, len);
+    });
+
+    // Helper for pill badge on 2D canvas
+    const drawBadge = (x, y, text, bg, fg, border, fontSize = 10.5) => {
+      ctx.font = `700 ${fontSize}px Inter, "Noto Sans KR", sans-serif`;
+      const tw = ctx.measureText(text).width;
+      const pw = tw + 10, ph = fontSize + 6;
+      ctx.fillStyle = bg;
+      ctx.strokeStyle = border;
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      if (ctx.roundRect) ctx.roundRect(x - pw / 2, y - ph / 2, pw, ph, 4);
+      else ctx.rect(x - pw / 2, y - ph / 2, pw, ph);
+      ctx.fill(); ctx.stroke();
+      ctx.fillStyle = fg;
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(text, x, y + 0.5);
+    };
+
+    // 6. Per-Room Graduated Horizontal & Vertical Dimensions (ALL Rooms!)
+    (U.roomRulers || []).forEach((r) => {
+      const x1 = toX(r.x1), x2 = toX(r.x2), y1 = toY(r.z1), y2 = toY(r.z2);
+      const minX = Math.min(x1, x2), maxX = Math.max(x1, x2);
+      const minY = Math.min(y1, y2), maxY = Math.max(y1, y2);
+      const rw = maxX - minX, rh = maxY - minY;
+      const midX = (minX + maxX) / 2, midY = (minY + maxY) / 2;
+
+      // Horizontal graduated dimension line (가로, Cyan)
+      const hy = maxY - Math.min(18, rh * 0.16);
+      ctx.strokeStyle = dimCyan; ctx.lineWidth = 1.4;
+      ctx.beginPath(); ctx.moveTo(minX, hy); ctx.lineTo(maxX, hy); ctx.stroke();
+      const stepsX = Math.floor((r.x2 - r.x1) / 0.5);
+      for (let i = 0; i <= stepsX; i++) {
+        const tx = toX(Math.min(r.x2, r.x1 + i * 0.5));
+        const tk = (i === 0 || i % 2 === 0) ? 6 : 3.2;
+        ctx.beginPath(); ctx.moveTo(tx, hy - tk); ctx.lineTo(tx, hy + tk); ctx.stroke();
+      }
+      ctx.beginPath(); ctx.moveTo(minX, hy - 7); ctx.lineTo(minX, hy + 7); ctx.moveTo(maxX, hy - 7); ctx.lineTo(maxX, hy + 7); ctx.stroke();
+
+      // Vertical graduated dimension line (세로, Amber)
+      const vx = maxX - Math.min(18, rw * 0.16);
+      ctx.strokeStyle = dimAmber; ctx.lineWidth = 1.4;
+      ctx.beginPath(); ctx.moveTo(vx, minY); ctx.lineTo(vx, maxY); ctx.stroke();
+      const stepsZ = Math.floor((r.z2 - r.z1) / 0.5);
+      for (let j = 0; j <= stepsZ; j++) {
+        const ty = toY(Math.min(r.z2, r.z1 + j * 0.5));
+        const tk = (j === 0 || j % 2 === 0) ? 6 : 3.2;
+        ctx.beginPath(); ctx.moveTo(vx - tk, ty); ctx.lineTo(vx + tk, ty); ctx.stroke();
+      }
+      ctx.beginPath(); ctx.moveTo(vx - 7, minY); ctx.lineTo(vx + 7, minY); ctx.moveTo(vx - 7, maxY); ctx.lineTo(vx + 7, maxY); ctx.stroke();
+
+      // Dimension badges
+      if (rw > 42) drawBadge(midX, hy, `↔ ${r.wMm.toLocaleString()}`, dark ? '#083344' : '#ecfeff', dark ? '#67e8f9' : '#0e7490', dimCyan, Math.min(10.5, Math.max(8.5, sc * 0.2)));
+      if (rh > 42) drawBadge(vx, midY, `↕ ${r.dMm.toLocaleString()}`, dark ? '#451a03' : '#fffbeb', dark ? '#fde047' : '#b45309', dimAmber, Math.min(10.5, Math.max(8.5, sc * 0.2)));
+
+      // Room Name Center Label
+      ctx.fillStyle = textMain;
+      ctx.font = `700 ${Math.min(14, Math.max(10, sc * 0.26))}px "Noto Sans KR", sans-serif`;
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(r.name, midX - 6, midY - 12);
+      ctx.fillStyle = textSub;
+      ctx.font = `600 ${Math.min(11, Math.max(8.5, sc * 0.19))}px Inter, sans-serif`;
+      ctx.fillText(`${r.wMm.toLocaleString()} × ${r.dMm.toLocaleString()} mm`, midX - 6, midY + 4);
+    });
+
+    // Secondary detail rooms not in roomRulers (pantries, baths, etc.)
+    const ruledNames = new Set((U.roomRulers || []).map((r) => r.name));
+    (U.labels || []).filter((l) => l.group === 'detail' && !ruledNames.has(l.text)).forEach((l) => {
+      const lx = toX(l.x), ly = toY(l.z);
+      ctx.fillStyle = textMain;
+      ctx.font = `700 ${Math.min(11, Math.max(8.5, sc * 0.20))}px "Noto Sans KR", sans-serif`;
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(l.text, lx, ly - 5);
+      if (l.sub) {
+        ctx.fillStyle = textSub;
+        ctx.font = `600 ${Math.min(9.5, Math.max(7.5, sc * 0.16))}px Inter, sans-serif`;
+        ctx.fillText(l.sub, lx, ly + 7);
+      }
+    });
+
+    // 7. Outer Perimeter CAD Dimension Lines & Total/Bay Labels
+    (U.cadLines || []).forEach(([ax, az, bx, bz, isTotal]) => {
+      const x1 = toX(ax), y1 = toY(az), x2 = toX(bx), y2 = toY(bz);
+      const dx = x2 - x1, dy = y2 - y1, L = Math.hypot(dx, dy);
+      if (L < 2) return;
+      const nx = (-dy / L) * (isTotal ? 8 : 5), ny = (dx / L) * (isTotal ? 8 : 5);
+      ctx.strokeStyle = isTotal ? dimBlue : (dark ? '#38bdf8' : '#3b82f6');
+      ctx.lineWidth = isTotal ? 2 : 1.3;
+      ctx.beginPath();
+      ctx.moveTo(x1, y1); ctx.lineTo(x2, y2);
+      ctx.moveTo(x1 - nx, y1 - ny); ctx.lineTo(x1 + nx, y1 + ny);
+      ctx.moveTo(x2 - nx, y2 - ny); ctx.lineTo(x2 + nx, y2 + ny);
+      ctx.stroke();
+    });
+    (U.labels || []).filter((l) => l.group === 'overall').forEach((l) => {
+      const lx = toX(l.x), ly = toY(l.z);
+      const isTot = l.kind === 'total';
+      drawBadge(
+        lx, ly, l.text,
+        isTot ? (dark ? '#1d4ed8' : '#1e40af') : (dark ? '#1e293b' : '#eff6ff'),
+        isTot ? '#ffffff' : (dark ? '#93c5fd' : '#1e3a8a'),
+        dimBlue,
+        isTot ? 11 : 10
+      );
+    });
+
+    // 8. Opening Width Callouts (Windows & Doors)
+    if (flatShowOpenings && sc >= 26) {
+      openingCallouts.forEach((o) => {
+        drawBadge(
+          o.x, o.y, o.text,
+          o.kind === 'win' ? (dark ? 'rgba(2,132,199,0.92)' : 'rgba(224,242,254,0.95)') : (dark ? 'rgba(51,65,85,0.92)' : 'rgba(241,245,249,0.95)'),
+          o.kind === 'win' ? (dark ? '#e0f2fe' : '#0369a1') : (dark ? '#e2e8f0' : '#334155'),
+          o.kind === 'win' ? '#0ea5e9' : '#94a3b8',
+          8.5
+        );
+      });
+    }
+
+    // 9. Blueprint Title Block (Bottom-Right)
+    const tbW = 248, tbH = 54, tbX = cw - tbW - 14, tbY = ch - tbH - 14;
+    ctx.fillStyle = dark ? 'rgba(15,23,42,0.90)' : 'rgba(255,255,255,0.94)';
+    ctx.strokeStyle = dark ? '#334155' : '#cbd5e1';
+    ctx.lineWidth = 1.2;
+    ctx.fillRect(tbX, tbY, tbW, tbH); ctx.strokeRect(tbX, tbY, tbW, tbH);
+    ctx.fillStyle = textMain;
+    ctx.font = '700 12px "Noto Sans KR", sans-serif';
+    ctx.textAlign = 'left'; ctx.textBaseline = 'top';
+    ctx.fillText(`제일풍경채 검단Ⅳ · ${U.title}`, tbX + 10, tbY + 9);
+    ctx.fillStyle = textSub;
+    ctx.font = '500 10px "Noto Sans KR", Inter, sans-serif';
+    ctx.fillText(`실측 치수 플랫 도면 (단위: mm · 눈금: 500mm) · ${Math.round(sc / 45 * 100)}%`, tbX + 10, tbY + 29);
+  }
+
+  function setFlatBlueprintMode(on, updateViewBtn = true) {
+    flatMode = on;
     blueprintActive = on;
-    const btn = document.getElementById('btnBlueprintDims');
-    btn.classList.toggle('bg-teal-600', on); btn.classList.toggle('text-white', on);
-    btn.classList.toggle('bg-slate-800/85', !on); btn.classList.toggle('text-teal-200', !on);
+    flatLayer.classList.toggle('hidden', !on);
+    const bpBtn = document.getElementById('btnBlueprintDims');
+    bpBtn.classList.toggle('bg-teal-600', on); bpBtn.classList.toggle('text-white', on);
+    bpBtn.classList.toggle('bg-slate-800/85', !on); bpBtn.classList.toggle('text-teal-200', !on);
+    document.getElementById('flatModeTitle').textContent = `${U.title} 플랫 평면도`;
+
     if (on) {
       if (photorealMode) setPhotorealMode(false);
-      if (focusedRoomId) { focusedRoomId = null; isolateFocusedRoom = false; applyRoomIsolation(); }
-      applyViewMode('top'); setDimDisplayMode('all');
-      if (!roomRulersVisible) setRoomRulersVisible(true);
-      showToast('2D 도면 + 공간별 눈금자 모드');
-    } else {
+      selectFurniture(null);
+      if (updateViewBtn) {
+        viewMode = 'flat';
+        document.querySelectorAll('.mode-btn').forEach((b) => { b.classList.remove('active', 'text-white'); b.classList.add('text-slate-300'); });
+        const fb = document.getElementById('btnViewFlat');
+        if (fb) { fb.classList.add('active', 'text-white'); fb.classList.remove('text-slate-300'); }
+        document.getElementById('touchZoomBar').classList.add('hidden');
+        document.getElementById('fpBanner').classList.add('hidden');
+        document.getElementById('fpTouchPad').classList.add('hidden');
+      }
+      fitFlatBlueprint();
+      showToast(`${U.title} 플랫 평면도 (회전 잠금 · 드래그 이동 / 확대축소 전용)`);
+    } else if (updateViewBtn) {
       applyViewMode('full');
     }
+  }
+
+  // Flat Blueprint Canvas Pointer Events (STRICTLY Pan + Zoom ONLY — Zero Rotation!)
+  const flatPtrs = new Map();
+  let flatPanning = false, flatLastX = 0, flatLastY = 0, flatPinchDist = 0, flatPinchMidX = 0, flatPinchMidY = 0;
+
+  flatCanvas.addEventListener('pointerdown', (e) => {
+    flatCanvas.setPointerCapture(e.pointerId);
+    flatPtrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (flatPtrs.size === 2) {
+      const pts = Array.from(flatPtrs.values());
+      flatPinchDist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+      flatPinchMidX = (pts[0].x + pts[1].x) / 2; flatPinchMidY = (pts[0].y + pts[1].y) / 2;
+      flatPanning = false; return;
+    }
+    flatPanning = true; flatLastX = e.clientX; flatLastY = e.clientY;
+    flatCanvas.style.cursor = 'grabbing';
+  });
+  flatCanvas.addEventListener('pointermove', (e) => {
+    if (flatPtrs.has(e.pointerId)) flatPtrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (flatPtrs.size >= 2) {
+      const pts = Array.from(flatPtrs.values());
+      const dist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+      const mx = (pts[0].x + pts[1].x) / 2, my = (pts[0].y + pts[1].y) / 2;
+      const rect = flatCanvas.getBoundingClientRect();
+      const cx = mx - rect.left, cy = my - rect.top;
+      if (flatPinchDist > 10 && dist > 10) {
+        const oldSc = flatState.scale;
+        const newSc = Math.max(flatState.minScale, Math.min(flatState.maxScale, oldSc * (dist / flatPinchDist)));
+        flatState.ox = cx - (cx - flatState.ox) * (newSc / oldSc);
+        flatState.oy = cy - (cy - flatState.oy) * (newSc / oldSc);
+        flatState.scale = newSc;
+      }
+      flatState.ox += (mx - flatPinchMidX);
+      flatState.oy += (my - flatPinchMidY);
+      flatPinchDist = dist; flatPinchMidX = mx; flatPinchMidY = my;
+      renderFlatBlueprint(); return;
+    }
+    if (!flatPanning) return;
+    flatState.ox += (e.clientX - flatLastX);
+    flatState.oy += (e.clientY - flatLastY);
+    flatLastX = e.clientX; flatLastY = e.clientY;
+    renderFlatBlueprint();
+  });
+  function onFlatPtrEnd(e) {
+    flatPtrs.delete(e.pointerId);
+    if (flatPtrs.size === 1) {
+      const rem = Array.from(flatPtrs.values())[0];
+      flatLastX = rem.x; flatLastY = rem.y; flatPanning = true; return;
+    }
+    if (flatPtrs.size === 0) { flatPanning = false; flatCanvas.style.cursor = 'grab'; }
+  }
+  flatCanvas.addEventListener('pointerup', onFlatPtrEnd);
+  flatCanvas.addEventListener('pointercancel', onFlatPtrEnd);
+  flatCanvas.addEventListener('contextmenu', (e) => e.preventDefault());
+  flatCanvas.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    const rect = flatCanvas.getBoundingClientRect();
+    const cx = e.clientX - rect.left, cy = e.clientY - rect.top;
+    const oldSc = flatState.scale;
+    const factor = e.deltaY < 0 ? 1.14 : 0.88;
+    const newSc = Math.max(flatState.minScale, Math.min(flatState.maxScale, oldSc * factor));
+    flatState.ox = cx - (cx - flatState.ox) * (newSc / oldSc);
+    flatState.oy = cy - (cy - flatState.oy) * (newSc / oldSc);
+    flatState.scale = newSc;
+    renderFlatBlueprint();
+  }, { passive: false });
+
+  function zoomFlatBy(factor) {
+    const cw = (container.clientWidth || window.innerWidth) / 2;
+    const ch = (container.clientHeight || window.innerHeight) / 2;
+    const oldSc = flatState.scale;
+    const newSc = Math.max(flatState.minScale, Math.min(flatState.maxScale, oldSc * factor));
+    flatState.ox = cw - (cw - flatState.ox) * (newSc / oldSc);
+    flatState.oy = ch - (ch - flatState.oy) * (newSc / oldSc);
+    flatState.scale = newSc;
+    renderFlatBlueprint();
+  }
+  document.getElementById('btnFlatZoomIn').addEventListener('click', () => zoomFlatBy(1.25));
+  document.getElementById('btnFlatZoomOut').addEventListener('click', () => zoomFlatBy(0.8));
+  document.getElementById('btnFlatFit').addEventListener('click', fitFlatBlueprint);
+  document.getElementById('btnExitFlat').addEventListener('click', () => setFlatBlueprintMode(false, true));
+  document.getElementById('btnFlatTheme').addEventListener('click', () => {
+    flatDarkTheme = !flatDarkTheme;
+    document.getElementById('btnFlatTheme').textContent = flatDarkTheme ? '화이트 도면' : '다크 도면';
+    renderFlatBlueprint();
+  });
+  document.getElementById('btnFlatFurn').addEventListener('click', () => {
+    flatShowFurn = !flatShowFurn;
+    const b = document.getElementById('btnFlatFurn');
+    b.classList.toggle('bg-blue-600/80', flatShowFurn); b.classList.toggle('bg-slate-700', !flatShowFurn);
+    renderFlatBlueprint();
+  });
+  document.getElementById('btnFlatOpenings').addEventListener('click', () => {
+    flatShowOpenings = !flatShowOpenings;
+    const b = document.getElementById('btnFlatOpenings');
+    b.classList.toggle('bg-teal-600/80', flatShowOpenings); b.classList.toggle('bg-slate-700', !flatShowOpenings);
+    renderFlatBlueprint();
+  });
+  document.getElementById('btnFlatExportPng').addEventListener('click', () => {
+    renderFlatBlueprint();
+    const a = document.createElement('a');
+    a.href = flatCanvas.toDataURL('image/png');
+    a.download = `GS_JP3APT_${currentTypeId}_플랫평면도.png`;
+    a.click();
+    showToast(`${U.title} 플랫 평면도 PNG 이미지를 저장했습니다`);
+  });
+
+  function setBlueprintMode(on) {
+    setFlatBlueprintMode(on, true);
   }
 
   function setFurnitureVisible(vis) {
@@ -1696,7 +2208,9 @@
           return;
         }
       }
-      pointerState = 'orbit'; canvas.classList.add('orbiting');
+      // In 2D Top mode, lock rotation completely: left-drag pans instead of orbiting!
+      pointerState = (viewMode === 'top') ? 'pan' : 'orbit';
+      canvas.classList.add('orbiting');
     } else { pointerState = 'pan'; canvas.classList.add('orbiting'); }
   });
 
@@ -1750,10 +2264,11 @@
   function onPointerEnd(e) {
     activePointers.delete(e.pointerId);
     if (activePointers.size === 1 && pointerState === 'pinch') {
-      const rem = Array.from(activePointers.values())[0]; lastX = rem.x; lastY = rem.y; pointerState = 'orbit'; return;
+      const rem = Array.from(activePointers.values())[0]; lastX = rem.x; lastY = rem.y;
+      pointerState = (viewMode === 'top') ? 'pan' : 'orbit'; return;
     }
     const moved = Math.hypot(e.clientX - downX, e.clientY - downY);
-    if (pointerState === 'orbit' && moved < 6 && activePointers.size === 0) selectFurniture(null);
+    if ((pointerState === 'orbit' || pointerState === 'pan') && moved < 6 && activePointers.size === 0) selectFurniture(null);
     if (activePointers.size === 0) {
       if (pointerState === 'dragItem' && draggingItem && moved >= 4) saveLayoutToStorage();
       pointerState = 'idle'; draggingItem = null; canvas.classList.remove('dragging-item', 'orbiting');
@@ -1774,7 +2289,8 @@
     if (e.code === 'KeyR' && selectedItem) rotateSelected(90);
     else if ((e.code === 'Delete' || e.code === 'Backspace') && selectedItem) deleteSelected();
     else if (e.code === 'Escape') {
-      if (measureMode) setMeasureMode(false);
+      if (flatMode) setFlatBlueprintMode(false, true);
+      else if (measureMode) setMeasureMode(false);
       else if (selectedItem) selectFurniture(null);
       else if (focusedRoomId) exitFocusRoom();
       else if (viewMode === 'fp') applyViewMode('full');
@@ -2099,7 +2615,10 @@
 
     // Reapply current visual states
     applyRoomIsolation();
-    if (photorealMode) {
+    if (flatMode) {
+      document.getElementById('flatModeTitle').textContent = `${U.title} 플랫 평면도`;
+      fitFlatBlueprint();
+    } else if (photorealMode) {
       photorealDownlights.visible = true; photorealDecorGroup.visible = true;
       indirectLights.forEach((il) => { il.light.intensity = il.baseIntensity * 1.75; });
       applyPhotoZone('living_art');
@@ -2235,6 +2754,7 @@
   document.getElementById('btnViewFull').addEventListener('click', () => applyViewMode('full'));
   document.getElementById('btnViewCutaway').addEventListener('click', () => applyViewMode('cutaway'));
   document.getElementById('btnViewTop').addEventListener('click', () => applyViewMode('top'));
+  document.getElementById('btnViewFlat').addEventListener('click', () => setFlatBlueprintMode(true, true));
   document.getElementById('btnViewFP').addEventListener('click', () => applyViewMode('fp'));
   document.getElementById('btnExitFP').addEventListener('click', () => applyViewMode('full'));
 
@@ -2268,6 +2788,7 @@
   document.getElementById('chkCeiling').addEventListener('change', (e) => { ceilingGroup.visible = e.target.checked; });
   document.getElementById('chkMirror').addEventListener('change', (e) => {
     isMirrored = e.target.checked; aptRoot.scale.x = isMirrored ? -1 : 1;
+    if (flatMode) renderFlatBlueprint();
     showToast(isMirrored ? '좌우 대칭 라인으로 반전했습니다' : '기본 평면도 방향으로 복원했습니다');
   });
   document.getElementById('furnSearchInput').addEventListener('input', (e) => { furnSearchQuery = e.target.value; renderCatalog(); });
@@ -2286,6 +2807,7 @@
   function resetToFactoryDefaults() {
     try { localStorage.removeItem(storageKey(currentTypeId)); } catch (_) {}
     if (location.hash) history.replaceState(null, '', location.pathname + location.search);
+    if (flatMode) setFlatBlueprintMode(false, false);
     if (photorealMode) setPhotorealMode(false);
     if (blueprintActive) { blueprintActive = false; const b = document.getElementById('btnBlueprintDims'); b.classList.remove('bg-teal-600', 'text-white'); b.classList.add('bg-slate-800/85', 'text-teal-200'); }
     if (measureMode) setMeasureMode(false);
@@ -2317,10 +2839,11 @@
   document.getElementById('btnFullResetSidebar').addEventListener('click', resetToFactoryDefaults);
   document.getElementById('btnResetModelHouse').addEventListener('click', () => {
     clearAllFurniture(); U.defaultFurniture.forEach((cfg) => addFurnitureItem(cfg, false)); saveLayoutToStorage();
+    if (flatMode) renderFlatBlueprint();
     showToast(`${U.title} 기본 가구 배치를 복원했습니다`);
   });
   document.getElementById('btnClearFurniture').addEventListener('click', () => {
-    clearAllFurniture(); saveLayoutToStorage(); showToast('이동식 가구를 모두 비웠습니다');
+    clearAllFurniture(); saveLayoutToStorage(); if (flatMode) renderFlatBlueprint(); showToast('이동식 가구를 모두 비웠습니다');
   });
   document.getElementById('btnExportJSON').addEventListener('click', () => {
     const payload = { type: currentTypeId, items: serializeLayout() };
@@ -2390,6 +2913,7 @@
   function handleResize() {
     const w = container.clientWidth || window.innerWidth, h = container.clientHeight || window.innerHeight;
     camera.aspect = w / h; camera.updateProjectionMatrix(); renderer.setSize(w, h, false);
+    if (flatMode) renderFlatBlueprint();
   }
   window.addEventListener('resize', handleResize);
   if (window.ResizeObserver) new ResizeObserver(handleResize).observe(container);
