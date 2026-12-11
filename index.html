@@ -521,8 +521,10 @@
 
       <!-- Photoreal Photo-Zone Bar -->
       <div id="photoZoneBar" class="hidden absolute bottom-4 left-1/2 -translate-x-1/2 max-w-[94%] glass-panel px-2 py-1.5 rounded-2xl md:rounded-full flex items-center gap-1 overflow-x-auto no-scrollbar shadow-2xl z-20 border border-amber-400/45">
-        <span class="px-2 text-[11px] font-bold text-amber-300 whitespace-nowrap flex items-center gap-1"><i data-lucide="camera" class="w-3.5 h-3.5"></i>모델하우스 포토존</span>
+        <span class="px-2 text-[11px] font-bold text-amber-300 whitespace-nowrap flex items-center gap-1"><i data-lucide="camera" class="w-3.5 h-3.5"></i>포토존</span>
         <div id="photoZoneBtns" class="flex items-center gap-1"></div>
+        <span class="w-px h-4 bg-slate-600/80 mx-1 shrink-0"></span>
+        <button id="btnPhotoMood" class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-slate-700/90 hover:bg-slate-600 text-amber-200 border border-amber-400/35 whitespace-nowrap transition" title="실사 조명 톤 전환 (자연광 / 웜 무드 / 선명한 대비)">톤: 자연광</button>
       </div>
 
       <!-- Toast -->
@@ -632,15 +634,24 @@
   function makeWoodTexture(baseHex, grainHex, plankLines = true, herringbone = false) {
     const c = document.createElement('canvas'); c.width = 512; c.height = 512;
     const ctx = c.getContext('2d'); ctx.fillStyle = baseHex; ctx.fillRect(0, 0, 512, 512);
-    for (let i = 0; i < 420; i++) { ctx.fillStyle = grainHex; ctx.globalAlpha = 0.04 + Math.random() * 0.06; ctx.fillRect(0, Math.random() * 512, 512, 1 + Math.random() * 2); }
+    if (plankLines) {
+      const ph = 64;
+      for (let p = 0; p < 8; p++) {
+        const y = p * ph;
+        // Subtle per-plank warm tone variation so each board reads naturally
+        ctx.fillStyle = p % 3 === 0 ? 'rgba(120,86,52,0.08)' : (p % 3 === 1 ? 'rgba(255,248,238,0.06)' : 'rgba(90,64,38,0.05)');
+        ctx.fillRect(0, y, 512, ph);
+      }
+    }
+    for (let i = 0; i < 520; i++) { ctx.fillStyle = grainHex; ctx.globalAlpha = 0.08 + Math.random() * 0.11; ctx.fillRect(0, Math.random() * 512, 512, 1 + Math.random() * 2.2); }
     ctx.globalAlpha = 1;
     if (herringbone) {
-      ctx.strokeStyle = 'rgba(0,0,0,0.14)'; ctx.lineWidth = 2;
+      ctx.strokeStyle = 'rgba(45,32,20,0.26)'; ctx.lineWidth = 2;
       for (let x = -512; x < 1024; x += 64) for (let y = -512; y < 1024; y += 64) ctx.strokeRect(x, y, 64, 32);
     } else if (plankLines) {
-      const ph = 64; ctx.strokeStyle = 'rgba(60,48,36,0.16)'; ctx.lineWidth = 1.5;
+      const ph = 64; ctx.strokeStyle = 'rgba(54,38,24,0.28)'; ctx.lineWidth = 1.6;
       for (let p = 0; p < 8; p++) {
-        const y = p * ph; ctx.fillStyle = p % 2 === 0 ? 'rgba(255,255,255,0.03)' : 'rgba(0,0,0,0.025)'; ctx.fillRect(0, y, 512, ph);
+        const y = p * ph;
         ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(512, y); ctx.stroke();
         const jx = ((p * 173) % 420) + 46; ctx.beginPath(); ctx.moveTo(jx, y); ctx.lineTo(jx, y + ph); ctx.stroke();
       }
@@ -650,14 +661,14 @@
   function makeMarbleTexture(baseHex, veinHex, tileGrid = true) {
     const c = document.createElement('canvas'); c.width = 512; c.height = 512;
     const ctx = c.getContext('2d'); ctx.fillStyle = baseHex; ctx.fillRect(0, 0, 512, 512);
-    for (let v = 0; v < 18; v++) {
+    for (let v = 0; v < 24; v++) {
       ctx.beginPath(); let x = Math.random() * 512, y = Math.random() * 512; ctx.moveTo(x, y);
       for (let s = 0; s < 8; s++) { x += (Math.random() - 0.35) * 90; y += (Math.random() - 0.35) * 90; ctx.lineTo(x, y); }
-      ctx.strokeStyle = veinHex; ctx.globalAlpha = 0.08 + Math.random() * 0.12; ctx.lineWidth = 1 + Math.random() * 4; ctx.stroke();
+      ctx.strokeStyle = veinHex; ctx.globalAlpha = 0.13 + Math.random() * 0.16; ctx.lineWidth = 1.2 + Math.random() * 4.2; ctx.stroke();
     }
     ctx.globalAlpha = 1;
     if (tileGrid) {
-      ctx.strokeStyle = 'rgba(100,116,139,0.22)'; ctx.lineWidth = 2;
+      ctx.strokeStyle = 'rgba(71,85,105,0.28)'; ctx.lineWidth = 2;
       ctx.strokeRect(1, 1, 254, 254); ctx.strokeRect(257, 1, 254, 254); ctx.strokeRect(1, 257, 254, 254); ctx.strokeRect(257, 257, 254, 254);
     }
     const tex = new THREE.CanvasTexture(c); tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(3, 3); tex.encoding = THREE.sRGBEncoding; return tex;
@@ -698,10 +709,13 @@
     { id: 'minimal', name: '미니멀 화이트', preview: '#f8fafc', tex: null, color: 0xf4f3ef }
   ];
 
-  const mainFloorMat = new THREE.MeshStandardMaterial({ map: FLOOR_FINISHES[0].tex(), bumpMap: woodBumpTex, bumpScale: 0.008, roughness: 0.62, metalness: 0.04 });
-  const wallMat = new THREE.MeshStandardMaterial({ color: 0xf3f1ec, bumpMap: wallBumpTex, bumpScale: 0.003, roughness: 0.86, metalness: 0.02 });
-  const extWallMat = new THREE.MeshStandardMaterial({ color: 0xdbe0e6, roughness: 0.85 });
-  const artWallMat = new THREE.MeshStandardMaterial({ map: ARTWALL_FINISHES[0].tex(), roughness: 0.24, metalness: 0.08 });
+  const mainFloorMat = new THREE.MeshStandardMaterial({ map: FLOOR_FINISHES[0].tex(), bumpMap: woodBumpTex, bumpScale: 0.015, roughness: 0.58, metalness: 0.04, envMapIntensity: 0.38 });
+  const wallMat = new THREE.MeshStandardMaterial({ color: 0xeeeae3, bumpMap: wallBumpTex, bumpScale: 0.006, roughness: 0.92, metalness: 0.0, envMapIntensity: 0.28 });
+  const extWallMat = new THREE.MeshStandardMaterial({ color: 0xcfd6de, roughness: 0.88, envMapIntensity: 0.30 });
+  const artWallMat = new THREE.MeshStandardMaterial({ map: ARTWALL_FINISHES[0].tex(), roughness: 0.24, metalness: 0.08, envMapIntensity: 0.72 });
+  const wallEdgeLineMat = new THREE.LineBasicMaterial({ color: 0x6f685f, transparent: true, opacity: 0.24 });
+  const baseboardMat = new THREE.MeshStandardMaterial({ color: 0xd6d1c8, roughness: 0.65, envMapIntensity: 0.25 });
+  const cabEdgeLineMat = new THREE.LineBasicMaterial({ color: 0x64748b, transparent: true, opacity: 0.26 });
   const bathTileFloorMat = new THREE.MeshStandardMaterial({ map: makeTileTexture('#9b958e', '#6f6a64', 4, 4), roughness: 0.55 });
   const entryTileMat = new THREE.MeshStandardMaterial({ map: makeMarbleTexture('#e9e8e4', '#a1a1aa', true), roughness: 0.35 });
   const balconyTileMat = new THREE.MeshStandardMaterial({ map: makeTileTexture('#c5c3be', '#8c8a85', 4, 4), roughness: 0.72 });
@@ -810,12 +824,24 @@
       let cursor = 0;
       const addSeg = (start, len, bottomY, segH, isUpper = false) => {
         if (len <= 0.005 || segH <= 0.005) return;
-        const m = new THREE.Mesh(new THREE.BoxGeometry(len, segH, thickness), mat);
+        const geo = new THREE.BoxGeometry(len, segH, thickness);
+        const m = new THREE.Mesh(geo, mat);
         m.position.set(start + len / 2, bottomY + segH / 2, 0);
         m.castShadow = true; m.receiveShadow = true;
+        // Subtle architectural crease lines so wall corners & depth stay crystal-clear
+        m.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo), wallEdgeLineMat));
         group.add(m);
         if (isUpper) fullOnlyMeshes.push(m);
-        else wallMeshes.push({ mesh: m, origH: segH, origY: bottomY + segH / 2, bottomY });
+        else {
+          wallMeshes.push({ mesh: m, origH: segH, origY: bottomY + segH / 2, bottomY });
+          // Grounded baseboard trim (걸레받이) along floor-level wall segments
+          if (bottomY <= 0.01 && segH >= 0.4) {
+            const bb = new THREE.Mesh(new THREE.BoxGeometry(len + 0.004, 0.075, thickness + 0.018), baseboardMat);
+            bb.position.set(start + len / 2, 0.038, 0);
+            bb.receiveShadow = true;
+            group.add(bb);
+          }
+        }
       };
 
       for (const op of sorted) {
@@ -909,12 +935,12 @@
       }
     });
 
-    // 4.4 Ceiling & Recessed Tray Ceilings
-    const ceilMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.9, side: THREE.DoubleSide });
+    // 4.4 Ceiling & Recessed Tray Ceilings (Warm matte tone so recessed coves & edges read cleanly)
+    const ceilMat = new THREE.MeshStandardMaterial({ color: 0xe6e2da, roughness: 0.94, envMapIntensity: 0.22, side: THREE.DoubleSide });
     const mainCeil = new THREE.Mesh(new THREE.PlaneGeometry(unit.ceilings.w, unit.ceilings.d), ceilMat);
     mainCeil.rotation.x = Math.PI / 2; mainCeil.position.set(0, H + 0.01, 0);
     ceilingGroup.add(mainCeil);
-    const soffitMat = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, roughness: 0.85 });
+    const soffitMat = new THREE.MeshStandardMaterial({ color: 0xd9d4cb, roughness: 0.90, envMapIntensity: 0.22 });
     (unit.ceilings.trays || []).forEach(({ cx, cz, w, d }) => {
       const b = 0.08, dh = 0.12;
       [[w, dh, b, cx, H - dh / 2, cz - d / 2], [w, dh, b, cx, H - dh / 2, cz + d / 2],
@@ -929,8 +955,12 @@
 
     // 4.5 Built-in Fixtures (Kitchen, Fridge, Baths, Pantries, Dress Rooms, Washers, ACs)
     const addBox = (w, h, d, x, y, z, mat, isUpper = false) => {
-      const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+      const geo = new THREE.BoxGeometry(w, h, d);
+      const m = new THREE.Mesh(geo, mat);
       m.position.set(px(x), y, pz(z)); m.castShadow = true; m.receiveShadow = true;
+      if (mat === cabWhiteMat || mat === shelfWoodMat || mat === counterMat) {
+        m.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo), cabEdgeLineMat));
+      }
       builtInGroup.add(m);
       if (isUpper) fullOnlyMeshes.push(m);
       registerSpatial(m, x - w / 2, z - d / 2, x + w / 2, z + d / 2);
@@ -1025,9 +1055,9 @@
       indirectLights.push({ light: l, baseIntensity: inten });
     });
 
-    // 4.7 Photorealistic Decor (Sheer Curtains, Sunlit Floor Pools, Dining Pendant, Downlights)
-    const sheerMat = new THREE.MeshStandardMaterial({ color: 0xffffff, transparent: true, opacity: 0.72, roughness: 0.92, side: THREE.DoubleSide });
-    const drapeMat = new THREE.MeshStandardMaterial({ color: 0xe6e0d6, roughness: 0.88 });
+    // 4.7 Photorealistic Decor (Airy Sheer Curtains, Subtle Warm Sun Pools, Dining Pendant, Downlights)
+    const sheerMat = new THREE.MeshStandardMaterial({ color: 0xeae5dc, transparent: true, opacity: 0.36, roughness: 0.94, envMapIntensity: 0.20, side: THREE.DoubleSide });
+    const drapeMat = new THREE.MeshStandardMaterial({ color: 0xc9c0b2, roughness: 0.92, envMapIntensity: 0.22 });
     (unit.curtains || []).forEach((ct) => {
       const span = ct.x2 - ct.x1;
       const sideW = Math.min(0.42, span * 0.14);
@@ -1044,7 +1074,7 @@
         }
         const spC = document.createElement('canvas'); spC.width = 128; spC.height = 128;
         const sctx = spC.getContext('2d'); const sg = sctx.createLinearGradient(0, 128, 0, 0);
-        sg.addColorStop(0.0, 'rgba(255,244,214,0.34)'); sg.addColorStop(0.65, 'rgba(255,244,214,0.14)'); sg.addColorStop(1.0, 'rgba(255,244,214,0)');
+        sg.addColorStop(0.0, 'rgba(255,226,172,0.18)'); sg.addColorStop(0.65, 'rgba(255,226,172,0.07)'); sg.addColorStop(1.0, 'rgba(255,226,172,0)');
         sctx.fillStyle = sg; sctx.fillRect(0, 0, 128, 128);
         const sp = new THREE.Mesh(new THREE.PlaneGeometry(span * 0.86, 1.8), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(spC), transparent: true, depthWrite: false }));
         sp.rotation.x = -Math.PI / 2; sp.position.set(px((ct.x1 + ct.x2) / 2), 0.008, pz(ct.z + ct.dir * 0.95)); photorealDecorGroup.add(sp);
@@ -1471,21 +1501,59 @@
 
   function createStudioEnvMap() {
     if (photorealEnvMap) return photorealEnvMap;
+    // Balanced mid-tone architectural HDRI (prevents whiteout while preserving marble/glass sheen!)
     const c = document.createElement('canvas'); c.width = 1024; c.height = 512;
     const ctx = c.getContext('2d'); const grad = ctx.createLinearGradient(0, 0, 0, 512);
-    grad.addColorStop(0.0, '#fffdf8'); grad.addColorStop(0.28, '#eef5fc'); grad.addColorStop(0.48, '#f5efe6');
-    grad.addColorStop(0.54, '#dfd3c3'); grad.addColorStop(0.75, '#b8a895'); grad.addColorStop(1.0, '#6e6357');
+    grad.addColorStop(0.0, '#9db4cb'); grad.addColorStop(0.30, '#b9c6d4'); grad.addColorStop(0.49, '#c7bfb4');
+    grad.addColorStop(0.55, '#8f8478'); grad.addColorStop(0.78, '#5c534a'); grad.addColorStop(1.0, '#2e2924');
     ctx.fillStyle = grad; ctx.fillRect(0, 0, 1024, 512);
-    [[110, 95, 220, 130], [440, 85, 260, 140], [780, 100, 180, 120]].forEach(([x, y, w, h]) => {
-      const pg = ctx.createRadialGradient(x + w / 2, y + h / 2, 10, x + w / 2, y + h / 2, w * 0.65);
-      pg.addColorStop(0, 'rgba(255,253,245,1)'); pg.addColorStop(0.6, 'rgba(255,250,240,0.85)'); pg.addColorStop(1, 'rgba(255,250,240,0)');
-      ctx.fillStyle = pg; ctx.fillRect(x - 40, y - 40, w + 80, h + 80);
+    [[120, 110, 180, 105], [460, 100, 210, 110], [800, 115, 160, 95]].forEach(([x, y, w, h]) => {
+      const pg = ctx.createRadialGradient(x + w / 2, y + h / 2, 8, x + w / 2, y + h / 2, w * 0.6);
+      pg.addColorStop(0, 'rgba(255,246,230,0.88)'); pg.addColorStop(0.55, 'rgba(255,242,220,0.45)'); pg.addColorStop(1, 'rgba(255,242,220,0)');
+      ctx.fillStyle = pg; ctx.fillRect(x - 30, y - 30, w + 60, h + 60);
     });
     const tex = new THREE.CanvasTexture(c); tex.mapping = THREE.EquirectangularReflectionMapping; tex.encoding = THREE.sRGBEncoding;
     const pmrem = new THREE.PMREMGenerator(renderer); pmrem.compileEquirectangularShader();
     photorealEnvMap = pmrem.fromEquirectangular(tex).texture;
     tex.dispose(); pmrem.dispose(); return photorealEnvMap;
   }
+
+  let photorealMood = 'natural'; // 'natural' | 'warm' | 'contrast'
+  function applyPhotorealMood(mood) {
+    photorealMood = mood;
+    const mLabel = { natural: '톤: 자연광', warm: '톤: 웜 무드', contrast: '톤: 선명한 명암' }[mood];
+    const mb = document.getElementById('btnPhotoMood');
+    if (mb) mb.textContent = mLabel;
+    if (!photorealMode) return;
+
+    if (mood === 'natural') {
+      scene.background = new THREE.Color(0x1f2b3d);
+      basePlate.material.color.setHex(0x182230);
+      sunLight.color.setHex(0xffe9cc); sunLight.intensity = 0.94; sunLight.position.set(6.5, 9.8, 13.8);
+      hemiLight.color.setHex(0xd4e2f0); hemiLight.groundColor.setHex(0x63584d); hemiLight.intensity = 0.34;
+      fillLight.intensity = 0.14; renderer.toneMappingExposure = 0.90;
+      indirectLights.forEach((il) => { il.light.color.setHex(0xffd494); il.light.intensity = il.baseIntensity * 0.68; });
+    } else if (mood === 'warm') {
+      scene.background = new THREE.Color(0x121826);
+      basePlate.material.color.setHex(0x101622);
+      sunLight.color.setHex(0xffb46e); sunLight.intensity = 0.42; sunLight.position.set(-7.5, 6.2, 12.5);
+      hemiLight.color.setHex(0x8fa3ba); hemiLight.groundColor.setHex(0x4a3f35); hemiLight.intensity = 0.22;
+      fillLight.intensity = 0.08; renderer.toneMappingExposure = 0.92;
+      indirectLights.forEach((il) => { il.light.color.setHex(0xffbe6b); il.light.intensity = il.baseIntensity * 1.45; });
+    } else {
+      scene.background = new THREE.Color(0x16202e);
+      basePlate.material.color.setHex(0x121a26);
+      sunLight.color.setHex(0xfff1dc); sunLight.intensity = 1.12; sunLight.position.set(7.5, 8.8, 13.0);
+      hemiLight.color.setHex(0xbcd0e6); hemiLight.groundColor.setHex(0x4d453d); hemiLight.intensity = 0.24;
+      fillLight.intensity = 0.10; renderer.toneMappingExposure = 0.84;
+      indirectLights.forEach((il) => { il.light.color.setHex(0xffd99e); il.light.intensity = il.baseIntensity * 0.52; });
+    }
+  }
+  document.getElementById('btnPhotoMood').addEventListener('click', () => {
+    const order = ['natural', 'warm', 'contrast'];
+    applyPhotorealMood(order[(order.indexOf(photorealMood) + 1) % order.length]);
+    showToast(`실사화 조명 변경: ${document.getElementById('btnPhotoMood').textContent}`);
+  });
 
   function renderPhotoZoneButtons() {
     const box = document.getElementById('photoZoneBtns');
@@ -1531,25 +1599,27 @@
       canvas.classList.remove('hover-item');
       if (viewMode === 'top' || viewMode === 'cutaway') applyViewMode('full');
       scene.environment = createStudioEnvMap();
-      scene.background = new THREE.Color(0xe6eef6);
-      basePlate.material.color.setHex(0xd6dee8);
-      sunLight.color.setHex(0xfff4e0); sunLight.intensity = 1.38; sunLight.position.set(4.2, 10.5, 14.8);
-      hemiLight.color.setHex(0xfffcf5); hemiLight.groundColor.setHex(0xd1c2b0); hemiLight.intensity = 0.96;
-      fillLight.intensity = 0.52; renderer.toneMappingExposure = 1.22;
-      mainFloorMat.roughness = 0.30; mainFloorMat.metalness = 0.08; mainFloorMat.bumpScale = 0.012;
-      artWallMat.roughness = 0.12; artWallMat.metalness = 0.14; counterMat.roughness = 0.10;
-      smokedMirrorMat.roughness = 0.05; smokedMirrorMat.metalness = 0.94;
+      // Rich PBR material contrast (no whiteout, clear wood/wall/marble depth)
+      mainFloorMat.roughness = 0.42; mainFloorMat.metalness = 0.06; mainFloorMat.bumpScale = 0.022; mainFloorMat.envMapIntensity = 0.36;
+      wallMat.roughness = 0.94; wallMat.bumpScale = 0.009; wallMat.envMapIntensity = 0.24;
+      artWallMat.roughness = 0.16; artWallMat.metalness = 0.12; artWallMat.envMapIntensity = 0.78;
+      counterMat.roughness = 0.14; counterMat.envMapIntensity = 0.65;
+      smokedMirrorMat.roughness = 0.06; smokedMirrorMat.metalness = 0.92; smokedMirrorMat.envMapIntensity = 0.95;
+      cabWhiteMat.roughness = 0.42; cabWhiteMat.envMapIntensity = 0.30;
+      wallEdgeLineMat.opacity = 0.34;
       indirectEnabled = true; document.getElementById('chkIndirectLED').checked = true;
-      indirectLights.forEach((il) => { il.light.intensity = il.baseIntensity * 1.75; });
       ledMeshes.forEach((m) => { m.visible = true; });
       photorealDownlights.visible = true; photorealDecorGroup.visible = true;
+      applyPhotorealMood(photorealMood);
       setDimDisplayMode('off');
       applyPhotoZone('living_art');
     } else {
       scene.environment = null; basePlate.material.color.setHex(0x1e293b);
-      mainFloorMat.roughness = 0.62; mainFloorMat.metalness = 0.04; mainFloorMat.bumpScale = 0.008;
+      mainFloorMat.roughness = 0.58; mainFloorMat.metalness = 0.04; mainFloorMat.bumpScale = 0.015;
+      wallMat.roughness = 0.92; wallMat.bumpScale = 0.006;
       artWallMat.roughness = 0.24; artWallMat.metalness = 0.08; counterMat.roughness = 0.22;
       smokedMirrorMat.roughness = 0.12; smokedMirrorMat.metalness = 0.78;
+      wallEdgeLineMat.opacity = 0.24;
       photorealDownlights.visible = false; photorealDecorGroup.visible = false;
       ceilingGroup.visible = false; document.getElementById('chkCeiling').checked = false;
       camera.fov = 44; camera.updateProjectionMatrix();
@@ -2647,7 +2717,7 @@
       fitFlatBlueprint();
     } else if (photorealMode) {
       photorealDownlights.visible = true; photorealDecorGroup.visible = true;
-      indirectLights.forEach((il) => { il.light.intensity = il.baseIntensity * 1.75; });
+      applyPhotorealMood(photorealMood);
       applyPhotoZone('living_art');
     } else {
       photorealDownlights.visible = false; photorealDecorGroup.visible = false;
