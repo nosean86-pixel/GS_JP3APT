@@ -72,7 +72,10 @@ window.createFurnitureCatalogModule = function(THREE, ctx) {
     { type: 'ss_ac_17', shape: 'ac_stand', brand: '삼성', name: '비스포크 AI 무풍갤러리 17평', cat: 'life_app', w: 0.415, d: 0.309, h: 1.830, color: '#ece9e2', icon: 'snowflake' },
     { type: 'ss_ac_25', shape: 'ac_stand', brand: '삼성', name: '비스포크 AI 무풍갤러리 25평', cat: 'life_app', w: 0.492, d: 0.356, h: 1.910, color: '#e6e3dc', icon: 'snowflake' },
     { type: 'washtower', brand: 'LG', name: '트롬 오브제 워시타워 25kg', cat: 'life_app', w: 0.700, d: 0.830, h: 1.890, color: '#d8d5cf', icon: 'disc-2' },
+    { type: 'ss_grand_onebody', shape: 'washtower', brand: '삼성', name: '비스포크 그랑데 AI 원바디', cat: 'life_app', w: 0.686, d: 0.875, h: 1.890, color: '#3f444c', icon: 'disc-2' },
     { type: 'ss_ai_combo', shape: 'combo_washer', brand: '삼성', name: '비스포크 AI 콤보 25kg', cat: 'life_app', w: 0.686, d: 0.875, h: 1.110, color: '#475569', icon: 'disc-2' },
+    { type: 'washer_single', shape: 'single_washer', brand: 'LG', name: '트롬 오브제 세탁기 25kg', cat: 'life_app', w: 0.700, d: 0.830, h: 0.990, color: '#e6e3dc', icon: 'disc-2' },
+    { type: 'dryer_single', shape: 'single_washer', brand: 'LG', name: '트롬 오브제 건조기 21kg', cat: 'life_app', w: 0.700, d: 0.820, h: 0.990, color: '#d6d2cb', icon: 'disc-2' },
     { type: 'styler', brand: 'LG', name: '올 뉴 스타일러 5벌형', cat: 'life_app', w: 0.600, d: 0.620, h: 1.965, color: '#3b424c', icon: 'shirt' },
     { type: 'ss_airdresser', shape: 'styler', brand: '삼성', name: '비스포크 에어드레서 5벌형', cat: 'life_app', w: 0.595, d: 0.595, h: 1.960, color: '#c8c3ba', icon: 'shirt' },
     { type: 'robot_vac', brand: '로보락', name: 'S9 MaxV Ultra (도크)', cat: 'life_app', w: 0.409, d: 0.440, h: 0.470, color: '#f3f2ee', icon: 'bot' },
@@ -338,6 +341,14 @@ window.createFurnitureCatalogModule = function(THREE, ctx) {
       const drum = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.26, 0.04, 28), smokedMirrorMat);
       drum.rotation.x = Math.PI / 2;
       drum.position.set(0, 0.52, d / 2 + 0.01);
+      g.add(drum);
+    } else if (type === 'single_washer') {
+      // Individual front-load washer or dryer (for standalone or side-by-side placement)
+      part(w, h, d, 0, h / 2, 0, mainMat);
+      part(w - 0.10, 0.10, 0.02, 0, h - 0.09, d / 2 + 0.008, darkMat);
+      const drum = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.04, 26), smokedMirrorMat);
+      drum.rotation.x = Math.PI / 2;
+      drum.position.set(0, h * 0.48, d / 2 + 0.01);
       g.add(drum);
     } else if (type === 'cube_purifier') {
       // Samsung Bespoke Cube Air dual stacked square tower

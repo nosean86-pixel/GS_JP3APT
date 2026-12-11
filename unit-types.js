@@ -107,7 +107,6 @@ window.UNIT_TYPES = {
       { kind: 'upper_mirror', x: 6.62, z: 1.38, w: 2.35, d: 0.34 },
       { kind: 'hood', x: 7.68, z: 2.88, w: 0.42, d: 0.70 },
       { kind: 'fridge_bank', x: 4.16, z: 4.14, w: 0.66, d: 2.18, faceDir: 1 },
-      { kind: 'washer', x: 4.25, z: 1.15, rot: 0 },
       { kind: 'ac_out', x: 2.82, z: 1.08 },
       { kind: 'hatch', x: 0.96, z: 1.22 },
       { kind: 'pantry', x: 9.52, z: 4.30, w: 0.96, d: 1.35, dark: true },
@@ -232,7 +231,8 @@ window.UNIT_TYPES = {
       { type: 'wardrobe', name: '침실1 붙박이장', x: 13.68, z: 7.18, rot: 0, scaleX: 0.95, color: '#ece9e2' },
       { type: 'rug_round', name: '알파룸 원형러그', x: 9.55, z: 2.05, rot: 0, scaleX: 0.95, scaleZ: 0.95, color: '#1d4ed8' },
       { type: 'lounge_chair', name: '알파룸 라운지체어', x: 9.55, z: 1.95, rot: -35, color: '#cbd5e1' },
-      { type: 'bookshelf', name: '알파룸 시스템 책장', x: 8.32, z: 1.65, rot: 90, scaleX: 1.05, color: '#e2e5ea' }
+      { type: 'bookshelf', name: '알파룸 시스템 책장', x: 8.32, z: 1.65, rot: 90, scaleX: 1.05, color: '#e2e5ea' },
+      { type: 'washtower', name: 'LG 트롬 오브제 워시타워 25kg', x: 4.28, z: 1.15, rot: 0, color: '#d8d5cf' }
     ]
   },
 
@@ -338,7 +338,6 @@ window.UNIT_TYPES = {
       { kind: 'upper_mirror', x: 0.30, z: 9.42, w: 0.34, d: 2.50 },
       { kind: 'hood', x: 2.30, z: 8.28, w: 0.70, d: 0.42 },
       { kind: 'fridge_bank', x: 4.55, z: 8.38, w: 2.05, d: 0.66, faceDir: 2 },
-      { kind: 'washer', x: 0.60, z: 12.20, rot: 90 },
       { kind: 'ac_out', x: 1.15, z: 14.25 },
       { kind: 'hatch', x: 1.10, z: 7.22 },
       { kind: 'pantry', x: 4.00, z: 7.22, w: 3.10, d: 1.25, dark: true },
@@ -448,7 +447,8 @@ window.UNIT_TYPES = {
       { type: 'desk', name: '침실1 책상', x: 5.55, z: 0.72, rot: 0, color: '#f3f2ee' },
       { type: 'bed_single', name: '침실2 싱글침대', x: 3.15, z: 4.45, rot: 90, color: '#2c3e5e' },
       { type: 'desk', name: '침실2 책상', x: 3.50, z: 5.95, rot: 180, color: '#d6d8dc' },
-      { type: 'wardrobe', name: '침실2 붙박이장', x: 5.25, z: 4.45, rot: -90, scaleX: 0.95, color: '#ece9e2' }
+      { type: 'wardrobe', name: '침실2 붙박이장', x: 5.25, z: 4.45, rot: -90, scaleX: 0.95, color: '#ece9e2' },
+      { type: 'washtower', name: 'LG 트롬 오브제 워시타워 25kg', x: 0.60, z: 12.20, rot: 90, color: '#d8d5cf' }
     ]
   },
 
@@ -561,7 +561,6 @@ window.UNIT_TYPES = {
       { kind: 'upper_mirror', x: 12.15, z: 9.85, w: 0.34, d: 2.80 },
       { kind: 'hood', x: 10.80, z: 11.24, w: 0.70, d: 0.42 },
       { kind: 'fridge_bank', x: 8.20, z: 8.55, w: 2.05, d: 0.66, faceDir: 2 },
-      { kind: 'washer', x: 9.35, z: 6.95, rot: 0 },
       { kind: 'ac_out', x: 11.78, z: 6.30 },
       { kind: 'hatch', x: 11.78, z: 12.55 },
       { kind: 'pantry', x: 5.58, z: 8.00, w: 1.05, d: 1.15, dark: true },
@@ -670,7 +669,8 @@ window.UNIT_TYPES = {
       { type: 'bed_single', name: '침실1 싱글침대', x: 9.25, z: 1.15, rot: -90, color: '#284d85' },
       { type: 'desk', name: '침실1 책상', x: 7.35, z: 0.65, rot: 0, color: '#f3f2ee' },
       { type: 'bed_single', name: '침실2 싱글침대', x: 9.85, z: 4.25, rot: -90, color: '#2c3e5e' },
-      { type: 'wardrobe', name: '침실2 붙박이장', x: 7.90, z: 4.00, rot: 90, scaleX: 0.95, color: '#ece9e2' }
+      { type: 'wardrobe', name: '침실2 붙박이장', x: 7.90, z: 4.00, rot: 90, scaleX: 0.95, color: '#ece9e2' },
+      { type: 'washtower', name: 'LG 트롬 오브제 워시타워 25kg', x: 9.35, z: 6.95, rot: 0, color: '#d8d5cf' }
     ]
   },
 
@@ -782,7 +782,6 @@ window.UNIT_TYPES = {
       { kind: 'upper_mirror', x: 9.75, z: 2.78, w: 2.90, d: 0.34 },
       { kind: 'hood', x: 7.35, z: 4.10, w: 0.42, d: 0.70 },
       { kind: 'fridge_bank', x: 11.45, z: 4.55, w: 0.66, d: 2.25, faceDir: -1 },
-      { kind: 'washer', x: 5.20, z: 1.85, rot: 0 },
       { kind: 'ac_out', x: 13.12, z: 0.95 },
       { kind: 'hatch', x: 11.86, z: 1.10 },
       { kind: 'pantry', x: 6.12, z: 5.90, w: 0.95, d: 1.55, dark: true },
@@ -898,7 +897,8 @@ window.UNIT_TYPES = {
       { type: 'bed_single', name: '침실2 슈퍼싱글', x: 4.35, z: 10.65, rot: 180, color: '#2c3e5e' },
       { type: 'desk', name: '침실2 책상', x: 6.15, z: 9.75, rot: -90, color: '#d6d8dc' },
       { type: 'bed_queen', name: '침실1 퀸 침대', x: 1.20, z: 10.60, rot: 180, color: '#284d85' },
-      { type: 'wardrobe', name: '침실1 붙박이장', x: 1.05, z: 8.55, rot: 0, color: '#ece9e2' }
+      { type: 'wardrobe', name: '침실1 붙박이장', x: 1.05, z: 8.55, rot: 0, color: '#ece9e2' },
+      { type: 'washtower', name: 'LG 트롬 오브제 워시타워 25kg', x: 5.20, z: 1.85, rot: 0, color: '#d8d5cf' }
     ]
   },
 
@@ -1009,7 +1009,6 @@ window.UNIT_TYPES = {
       { kind: 'upper_mirror', x: 7.90, z: 3.92, w: 3.00, d: 0.34 },
       { kind: 'hood', x: 5.42, z: 5.20, w: 0.42, d: 0.70 },
       { kind: 'fridge_bank', x: 10.18, z: 6.35, w: 0.66, d: 2.25, faceDir: -1 },
-      { kind: 'washer', x: 11.30, z: 2.80, rot: 0 },
       { kind: 'ac_out', x: 13.00, z: 2.75 },
       { kind: 'hatch', x: 1.15, z: 0.75 },
       { kind: 'pantry', x: 4.50, z: 5.65, w: 0.95, d: 2.10, dark: true },
@@ -1122,7 +1121,8 @@ window.UNIT_TYPES = {
       { type: 'bed_single', name: '침실2 슈퍼싱글', x: 9.95, z: 12.35, rot: 180, color: '#2c3e5e' },
       { type: 'desk', name: '침실2 책상', x: 11.65, z: 11.45, rot: -90, color: '#d6d8dc' },
       { type: 'bed_queen', name: '침실1 퀸 침대', x: 13.35, z: 12.35, rot: 180, color: '#284d85' },
-      { type: 'wardrobe', name: '침실1 붙박이장', x: 14.35, z: 10.30, rot: 0, color: '#ece9e2' }
+      { type: 'wardrobe', name: '침실1 붙박이장', x: 14.35, z: 10.30, rot: 0, color: '#ece9e2' },
+      { type: 'washtower', name: 'LG 트롬 오브제 워시타워 25kg', x: 11.30, z: 2.80, rot: 0, color: '#d8d5cf' }
     ]
   }
 };

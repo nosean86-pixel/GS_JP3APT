@@ -1302,7 +1302,7 @@
     if (document.activeElement !== id) id.value = dCm;
   }
 
-  function storageKey(typeId) { return `gs_jp3apt_layout_${typeId}_v1`; }
+  function storageKey(typeId) { return `gs_jp3apt_layout_${typeId}_v2`; }
   function serializeLayout() {
     return placedItems.map(({ type, name, x, z, rot, scaleX, scaleZ, color }) => ({
       t: type, n: name,
@@ -2710,14 +2710,30 @@
     buildUnitGeometry(U);
     renderUnitRoomUI();
 
-    // Load furniture: shared URL items > localStorage > default model-house preset
+    // Load furniture: shared URL items > localStorage v2 > migrated v1 > default preset
     let loaded = false;
     if (sharedItems && loadCompactItems(sharedItems)) {
       loaded = true;
     } else {
       try {
-        const saved = localStorage.getItem(storageKey(typeId));
-        if (saved && loadCompactItems(JSON.parse(saved))) loaded = true;
+        const savedV2 = localStorage.getItem(storageKey(typeId));
+        if (savedV2 && loadCompactItems(JSON.parse(savedV2))) {
+          loaded = true;
+        } else {
+          const savedV1 = localStorage.getItem(`gs_jp3apt_layout_${typeId}_v1`);
+          if (savedV1) {
+            const arr = JSON.parse(savedV1);
+            if (loadCompactItems(arr)) {
+              const hasLaundry = placedItems.some((it) => ['washtower', 'ss_grand_onebody', 'ss_ai_combo', 'washer_single', 'dryer_single'].includes(it.type));
+              if (!hasLaundry) {
+                const defW = U.defaultFurniture.find((f) => f.type === 'washtower');
+                if (defW) addFurnitureItem(defW, false);
+              }
+              saveLayoutToStorage();
+              loaded = true;
+            }
+          }
+        }
       } catch (_) {}
     }
     if (!loaded) {
