@@ -248,7 +248,7 @@
       <!-- Tab 1: Furniture & Real-Brand Appliances Catalog -->
       <div id="tab-furniture" class="flex-1 overflow-y-auto custom-scroll p-3 space-y-3">
         <div id="furnEditNotice" class="p-2 rounded-xl bg-sky-500/15 border border-sky-400/35 text-[11px] text-sky-200 leading-snug">
-          <b>자유 배치 모드:</b> 가구·가전을 클릭해 바로 배치하고, 3D 화면에서 <b>클릭·드래그</b>해 이동·회전하세요.
+          <b>안전 이동 모드:</b> 가구·가전을 <b>1번 클릭해 활성화</b>한 뒤 드래그해 이동하세요. (화면 회전 시 오작동 방지)
         </div>
 
         <!-- Quick Bundle Presets (Expandable Accordion Tab — No Horizontal Scroll Needed) -->
@@ -516,7 +516,7 @@
           <div class="text-[11px] text-slate-400 mb-1.5">색상 변경</div>
           <div id="itemColorSwatches" class="flex flex-wrap gap-2"></div>
         </div>
-        <p class="text-[10px] text-sky-300 text-center font-medium">드래그 이동 · R키 90° 회전 · Del키 삭제</p>
+        <p class="text-[10px] text-sky-300 text-center font-medium">활성화됨 · 이 오브젝트를 드래그 이동 · R키 회전 · Del 삭제</p>
       </div>
 
       <!-- Photoreal Photo-Zone Bar -->
@@ -1453,7 +1453,7 @@
       roomIsolatable.forEach((r) => { r.obj.visible = true; });
       placedItems.forEach((it) => { it.mesh.visible = true; });
       banner.classList.add('hidden');
-      notice.innerHTML = '<b>자유 배치 모드:</b> 가구·가전을 클릭해 바로 배치하고, 3D 화면에서 <b>클릭·드래그</b>해 이동·회전하세요.';
+      notice.innerHTML = '<b>안전 이동 모드:</b> 가구·가전을 <b>1번 클릭해 활성화</b>한 뒤 드래그해 이동하세요. (화면 회전 시 오작동 방지)';
       dimOverallGroup.visible = dimDisplayMode === 'all' || dimDisplayMode === 'overall';
       fullOnlyMeshes.forEach((m) => { m.visible = !isLow; });
       return;
@@ -2248,10 +2248,10 @@
   }
 
   // =========================================================================
-  // 9. POINTER & KEYBOARD INTERACTION (Seamless 1-Click Drag Everywhere)
+  // 9. POINTER & KEYBOARD INTERACTION (Click-to-Activate First, Then Drag!)
   // =========================================================================
   const raycaster = new THREE.Raycaster(), mouse = new THREE.Vector2(), dragIntersect = new THREE.Vector3(), dragOffset = new THREE.Vector3();
-  let pointerState = 'idle', lastX = 0, lastY = 0, downX = 0, downY = 0, draggingItem = null;
+  let pointerState = 'idle', lastX = 0, lastY = 0, downX = 0, downY = 0, draggingItem = null, pendingSelectItem = null;
   const activePointers = new Map();
   let prevPinchDist = 0, prevPinchMidX = 0, prevPinchMidY = 0;
 
@@ -2273,9 +2273,10 @@
       const pts = Array.from(activePointers.values());
       prevPinchDist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
       prevPinchMidX = (pts[0].x + pts[1].x) / 2; prevPinchMidY = (pts[0].y + pts[1].y) / 2;
-      pointerState = 'pinch'; draggingItem = null; canvas.classList.remove('dragging-item'); return;
+      pointerState = 'pinch'; draggingItem = null; pendingSelectItem = null; canvas.classList.remove('dragging-item'); return;
     }
     lastX = downX = e.clientX; lastY = downY = e.clientY;
+    pendingSelectItem = null;
     if (viewMode === 'fp') { pointerState = 'fpLook'; canvas.classList.add('orbiting'); return; }
     if (measureMode && e.button === 0) {
       getPointerNDC(e.clientX, e.clientY); raycaster.setFromCamera(mouse, camera);
@@ -2286,13 +2287,19 @@
       if (furnitureVisible && !photorealMode) {
         const hit = pickFurniture(e.clientX, e.clientY);
         if (hit && hit.mesh.visible) {
-          selectFurniture(hit); draggingItem = hit; pointerState = 'dragItem'; canvas.classList.add('dragging-item');
-          getPointerNDC(e.clientX, e.clientY); raycaster.setFromCamera(mouse, camera);
-          if (raycaster.ray.intersectPlane(floorPlane, dragIntersect)) {
-            const sx = isMirrored ? -1 : 1;
-            dragOffset.set(hit.mesh.position.x - dragIntersect.x * sx, 0, hit.mesh.position.z - dragIntersect.z);
+          if (selectedItem && selectedItem.id === hit.id) {
+            // Already activated -> allow dragging smoothly!
+            draggingItem = hit; pointerState = 'dragItem'; canvas.classList.add('dragging-item');
+            getPointerNDC(e.clientX, e.clientY); raycaster.setFromCamera(mouse, camera);
+            if (raycaster.ray.intersectPlane(floorPlane, dragIntersect)) {
+              const sx = isMirrored ? -1 : 1;
+              dragOffset.set(hit.mesh.position.x - dragIntersect.x * sx, 0, hit.mesh.position.z - dragIntersect.z);
+            }
+            return;
+          } else {
+            // Not activated yet -> let drag orbit/pan the camera normally; clean click activates it on pointerup!
+            pendingSelectItem = hit;
           }
-          return;
         }
       }
       // In 2D Top mode, lock rotation completely: left-drag pans instead of orbiting!
@@ -2356,10 +2363,17 @@
       pointerState = (viewMode === 'top') ? 'pan' : 'orbit'; return;
     }
     const moved = Math.hypot(e.clientX - downX, e.clientY - downY);
-    if ((pointerState === 'orbit' || pointerState === 'pan') && moved < 6 && activePointers.size === 0) selectFurniture(null);
+    if ((pointerState === 'orbit' || pointerState === 'pan') && moved < 6 && activePointers.size === 0) {
+      if (pendingSelectItem) {
+        selectFurniture(pendingSelectItem);
+        showToast(`'${pendingSelectItem.name}' 활성화됨 · 이제 드래그해 이동하세요`);
+      } else {
+        selectFurniture(null);
+      }
+    }
     if (activePointers.size === 0) {
       if (pointerState === 'dragItem' && draggingItem && moved >= 4) saveLayoutToStorage();
-      pointerState = 'idle'; draggingItem = null; canvas.classList.remove('dragging-item', 'orbiting');
+      pointerState = 'idle'; draggingItem = null; pendingSelectItem = null; canvas.classList.remove('dragging-item', 'orbiting');
     }
   }
   canvas.addEventListener('pointerup', onPointerEnd);
