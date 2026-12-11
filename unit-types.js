@@ -51,7 +51,7 @@ window.UNIT_TYPES = {
       { x1: 14.65, z1: 4.26, x2: 14.65, z2: 10.685, t: 0.20, mat: 'ext' },
       { x1: 12.90, z1: 4.26, x2: 14.65, z2: 4.26, t: 0.18, mat: 'ext' },
       { x1: 12.90, z1: 3.59, x2: 12.90, z2: 4.26, t: 0.18, mat: 'ext' },
-      { x1: 10.89, z1: 3.59, x2: 12.90, z2: 3.59, t: 0.20, mat: 'ext', openings: [{ offset: 0.55, width: 1.12, sill: 0, height: 2.15, type: 'door' }] },
+      { x1: 10.89, z1: 3.59, x2: 12.90, z2: 3.59, t: 0.20, mat: 'ext', openings: [{ offset: 0.12, width: 1.12, sill: 0, height: 2.15, type: 'door', swing: 1 }] },
       { x1: 10.89, z1: 0.58, x2: 10.89, z2: 3.59, t: 0.20, mat: 'ext' },
       { x1: 0.0, z1: 0.58, x2: 1.91, z2: 0.58, t: 0.20, mat: 'ext', openings: [{ offset: 0.48, width: 0.92, sill: 0.95, height: 1.00, type: 'window' }] },
       { x1: 1.91, z1: 0.58, x2: 3.735, z2: 0.58, t: 0.20, mat: 'ext', openings: [{ offset: 0.40, width: 1.02, sill: 0.30, height: 1.75, type: 'window' }] },
@@ -62,30 +62,30 @@ window.UNIT_TYPES = {
       { x1: 7.985, z1: 0.58, x2: 10.89, z2: 0.58, t: 0.20, mat: 'ext', openings: [{ offset: 0.82, width: 1.22, sill: 0.90, height: 1.10, type: 'window' }] },
       // Interior
       { x1: 3.845, z1: 5.40, x2: 3.845, z2: 9.775, t: 0.16, openings: [{ offset: 0.15, width: 0.95, sill: 0, height: 2.12, type: 'door', swing: -1 }] },
-      { x1: 3.735, z1: 0.58, x2: 3.735, z2: 5.40, t: 0.14, openings: [{ offset: 1.40, width: 0.75, sill: 0, height: 2.05, type: 'door' }] },
-      { x1: 0.0, z1: 1.91, x2: 1.91, z2: 1.91, t: 0.14, openings: [{ offset: 0.52, width: 0.80, sill: 0, height: 2.08, type: 'door' }] },
+      { x1: 3.735, z1: 0.58, x2: 3.735, z2: 5.40, t: 0.14, openings: [{ offset: 0.95, width: 0.80, sill: 0, height: 2.05, type: 'door', swing: -1 }] },
+      { x1: 0.0, z1: 1.91, x2: 1.91, z2: 1.91, t: 0.14, openings: [{ offset: 0.52, width: 0.80, sill: 0, height: 2.08, type: 'door', swing: -1 }] },
       { x1: 1.91, z1: 0.58, x2: 1.91, z2: 2.875, t: 0.14 },
       { x1: 1.91, z1: 2.875, x2: 3.735, z2: 2.875, t: 0.14 },
-      { x1: 1.91, z1: 2.875, x2: 1.91, z2: 5.40, t: 0.12, openings: [{ offset: 1.55, width: 0.75, sill: 0, height: 2.08, type: 'door' }] },
+      { x1: 1.91, z1: 2.875, x2: 1.91, z2: 5.40, t: 0.12, openings: [{ offset: 1.55, width: 0.75, sill: 0, height: 2.08, type: 'door', swing: 1, hinge: 'end' }] },
       { x1: 1.91, z1: 5.40, x2: 3.845, z2: 5.40, t: 0.14 },
       { x1: 0.0, z1: 5.40, x2: 1.91, z2: 5.40, t: 0.12, openings: [{ offset: 0.30, width: 1.32, sill: 0, height: 2.15, type: 'arch' }] },
-      { x1: 3.735, z1: 2.40, x2: 5.35, z2: 2.40, t: 0.12, openings: [{ offset: 0.65, width: 0.82, sill: 0, height: 2.10, type: 'slider' }] },
-      { x1: 5.35, z1: 1.15, x2: 5.35, z2: 2.40, t: 0.12 },
+      { x1: 3.735, z1: 2.40, x2: 5.35, z2: 2.40, t: 0.12 },
+      { x1: 5.35, z1: 1.15, x2: 5.35, z2: 2.40, t: 0.12, openings: [{ offset: 0.25, width: 0.90, sill: 0, height: 2.12, type: 'door', swing: -1, hinge: 'end' }] },
       { x1: 3.735, z1: 2.875, x2: 4.525, z2: 2.875, t: 0.10 },
       { x1: 3.735, z1: 5.40, x2: 4.525, z2: 5.40, t: 0.12 },
-      { x1: 7.985, z1: 1.15, x2: 7.985, z2: 3.59, t: 0.14, openings: [{ offset: 1.50, width: 0.90, sill: 0, height: 2.12, type: 'door' }] },
-      { x1: 7.985, z1: 3.59, x2: 10.89, z2: 3.59, t: 0.12 },
-      { x1: 8.95, z1: 3.59, x2: 8.95, z2: 5.40, t: 0.12 },
+      { x1: 7.985, z1: 1.15, x2: 7.985, z2: 3.59, t: 0.14 },
+      { x1: 7.985, z1: 3.59, x2: 10.89, z2: 3.59, t: 0.12, openings: [{ offset: 0.04, width: 0.90, sill: 0, height: 2.12, type: 'door', swing: 1 }] },
+      { x1: 8.95, z1: 3.59, x2: 8.95, z2: 5.40, t: 0.10, openings: [{ offset: 0.28, width: 1.24, sill: 0, height: 2.12, type: 'slider' }] },
       { x1: 10.10, z1: 3.59, x2: 10.10, z2: 5.40, t: 0.10 },
-      { x1: 11.20, z1: 3.59, x2: 11.20, z2: 5.40, t: 0.10, openings: [{ offset: 0.45, width: 0.82, sill: 0, height: 2.10, type: 'door' }] },
-      { x1: 8.95, z1: 5.40, x2: 10.10, z2: 5.40, t: 0.10, openings: [{ offset: 0.12, width: 0.90, sill: 0, height: 2.12, type: 'slider' }] },
+      { x1: 11.20, z1: 3.59, x2: 11.20, z2: 5.40, t: 0.10, openings: [{ offset: 0.45, width: 0.82, sill: 0, height: 2.10, type: 'door', swing: -1 }] },
+      { x1: 8.95, z1: 5.40, x2: 10.10, z2: 5.40, t: 0.12 },
       { x1: 10.10, z1: 5.40, x2: 11.20, z2: 5.40, t: 0.12 },
       { x1: 11.20, z1: 5.40, x2: 12.90, z2: 5.40, t: 0.08, openings: [{ offset: 0.12, width: 1.46, sill: 0, height: 2.16, type: 'slider' }] },
-      { x1: 12.90, z1: 4.26, x2: 12.90, z2: 6.785, t: 0.12, openings: [{ offset: 1.68, width: 0.75, sill: 0, height: 2.08, type: 'door' }] },
+      { x1: 12.90, z1: 4.26, x2: 12.90, z2: 6.785, t: 0.12, openings: [{ offset: 1.68, width: 0.75, sill: 0, height: 2.08, type: 'door', swing: 1, hinge: 'end' }] },
       { x1: 8.565, z1: 6.785, x2: 8.565, z2: 10.685, t: 0.14 },
       { x1: 11.445, z1: 6.785, x2: 11.445, z2: 10.685, t: 0.14 },
-      { x1: 8.565, z1: 6.785, x2: 11.445, z2: 6.785, t: 0.14, openings: [{ offset: 0.18, width: 0.90, sill: 0, height: 2.12, type: 'door' }] },
-      { x1: 11.445, z1: 6.785, x2: 14.65, z2: 6.785, t: 0.14, openings: [{ offset: 0.18, width: 0.90, sill: 0, height: 2.12, type: 'door' }] }
+      { x1: 8.565, z1: 6.785, x2: 11.445, z2: 6.785, t: 0.14, openings: [{ offset: 0.18, width: 0.90, sill: 0, height: 2.12, type: 'door', swing: -1 }] },
+      { x1: 11.445, z1: 6.785, x2: 14.65, z2: 6.785, t: 0.14, openings: [{ offset: 0.18, width: 0.90, sill: 0, height: 2.12, type: 'door', swing: -1 }] }
     ],
     accents: [
       { kind: 'art', x: 8.48, z: 8.70, w: 0.03, d: 3.72 },
@@ -109,8 +109,8 @@ window.UNIT_TYPES = {
       { kind: 'fridge_bank', x: 4.16, z: 4.14, w: 0.66, d: 2.18, faceDir: 1 },
       { kind: 'ac_out', x: 2.82, z: 1.08 },
       { kind: 'hatch', x: 0.96, z: 1.22 },
-      { kind: 'pantry', x: 9.52, z: 4.30, w: 0.96, d: 1.35, dark: true },
-      { kind: 'pantry', x: 10.65, z: 4.30, w: 0.92, d: 1.35, dark: false },
+      { kind: 'pantry', x: 9.52, z: 4.48, w: 0.96, d: 1.50, dark: true, openSide: 'W' },
+      { kind: 'pantry', x: 10.65, z: 4.48, w: 0.92, d: 1.50, dark: false, openSide: 'E' },
       { kind: 'shoe', x: 12.62, z: 4.50, w: 0.40, d: 1.55 },
       { kind: 'bath_tub', x: 13.78, z: 5.52, w: 1.50, d: 2.30, orient: 'E' },
       { kind: 'bath_shower', x: 2.82, z: 4.14, w: 1.60, d: 2.30, orient: 'E' },
@@ -298,26 +298,26 @@ window.UNIT_TYPES = {
       { x1: 7.09, z1: 2.15, x2: 8.95, z2: 2.15, t: 0.20, mat: 'ext' },
       { x1: 7.09, z1: 0.0, x2: 7.09, z2: 2.15, t: 0.20, mat: 'ext' },
       // Interior partitions
-      { x1: 2.01, z1: 3.27, x2: 7.09, z2: 3.27, t: 0.14, openings: [{ offset: 3.85, width: 0.90, sill: 0, height: 2.12, type: 'door' }] }, // 침실1 남벽
-      { x1: 5.72, z1: 3.27, x2: 5.72, z2: 6.45, t: 0.14, openings: [{ offset: 2.10, width: 0.90, sill: 0, height: 2.12, type: 'door' }] }, // 침실2 동벽
+      { x1: 2.01, z1: 3.27, x2: 7.09, z2: 3.27, t: 0.14, openings: [{ offset: 3.85, width: 0.90, sill: 0, height: 2.12, type: 'door', swing: 1, hinge: 'end' }] }, // 침실1 남벽
+      { x1: 5.72, z1: 3.27, x2: 5.72, z2: 6.45, t: 0.14, openings: [{ offset: 2.10, width: 0.90, sill: 0, height: 2.12, type: 'door', swing: -1, hinge: 'end' }] }, // 침실2 동벽
       { x1: 2.01, z1: 6.45, x2: 5.72, z2: 6.45, t: 0.14 }, // 침실2 | 대형팬트리
-      { x1: 2.275, z1: 6.45, x2: 2.275, z2: 8.00, t: 0.14, openings: [{ offset: 0.35, width: 0.80, sill: 0, height: 2.08, type: 'door' }] }, // 피난구 문
+      { x1: 2.275, z1: 6.45, x2: 2.275, z2: 8.00, t: 0.14, openings: [{ offset: 0.35, width: 0.80, sill: 0, height: 2.08, type: 'door', swing: 1, hinge: 'end' }] }, // 피난구 문
       { x1: 0.0, z1: 8.00, x2: 5.72, z2: 8.00, t: 0.14 }, // 피난구/대형팬트리 | 주방
       { x1: 5.72, z1: 6.45, x2: 5.72, z2: 8.00, t: 0.10, openings: [{ offset: 0.20, width: 1.15, sill: 0, height: 2.12, type: 'slider' }] }, // 대형팬트리 유리도어
-      { x1: 7.09, z1: 3.27, x2: 8.95, z2: 3.27, t: 0.10, openings: [{ offset: 0.50, width: 0.82, sill: 0, height: 2.10, type: 'door' }] }, // 현관팬트리 문
+      { x1: 7.09, z1: 3.27, x2: 8.95, z2: 3.27, t: 0.10, openings: [{ offset: 0.50, width: 0.82, sill: 0, height: 2.10, type: 'door', swing: 1 }] }, // 현관팬트리 문
       { x1: 7.09, z1: 3.27, x2: 7.09, z2: 5.20, t: 0.08, openings: [{ offset: 0.22, width: 1.48, sill: 0, height: 2.16, type: 'slider' }] }, // 현관 3연동 중문
       { x1: 7.09, z1: 5.20, x2: 8.95, z2: 5.20, t: 0.12 },
-      { x1: 7.09, z1: 5.20, x2: 7.09, z2: 7.67, t: 0.12, openings: [{ offset: 1.55, width: 0.75, sill: 0, height: 2.08, type: 'door' }] }, // 욕실1 문
+      { x1: 7.09, z1: 5.20, x2: 7.09, z2: 7.67, t: 0.12, openings: [{ offset: 1.55, width: 0.75, sill: 0, height: 2.08, type: 'door', swing: 1, hinge: 'end' }] }, // 욕실1 문
       { x1: 7.09, z1: 7.67, x2: 8.95, z2: 7.67, t: 0.12 },
       { x1: 7.09, z1: 7.67, x2: 7.09, z2: 9.25, t: 0.10, openings: [{ offset: 0.25, width: 0.95, sill: 0, height: 2.12, type: 'slider' }] }, // 주방팬트리1
       { x1: 7.09, z1: 9.25, x2: 7.09, z2: 10.96, t: 0.14 },
-      { x1: 8.95, z1: 7.67, x2: 8.95, z2: 10.96, t: 0.12, openings: [{ offset: 2.15, width: 0.75, sill: 0, height: 2.08, type: 'door' }] }, // 욕실2 문
+      { x1: 8.95, z1: 7.67, x2: 8.95, z2: 10.96, t: 0.12, openings: [{ offset: 2.15, width: 0.75, sill: 0, height: 2.08, type: 'door', swing: -1, hinge: 'end' }] }, // 욕실2 문
       { x1: 7.09, z1: 10.96, x2: 8.95, z2: 10.96, t: 0.14 },
       { x1: 8.95, z1: 10.96, x2: 10.945, z2: 10.96, t: 0.10, openings: [{ offset: 0.25, width: 1.45, sill: 0, height: 2.15, type: 'arch' }] }, // 안방-드레스룸 오픈
       { x1: 7.09, z1: 10.96, x2: 7.09, z2: 15.775, t: 0.16, openings: [{ offset: 0.18, width: 0.95, sill: 0, height: 2.12, type: 'door', swing: 1 }] }, // 안방 문
-      { x1: 0.0, z1: 10.85, x2: 2.275, z2: 10.85, t: 0.12, openings: [{ offset: 0.65, width: 0.90, sill: 0, height: 2.10, type: 'slider' }] }, // 다용도실 문
+      { x1: 0.0, z1: 10.85, x2: 2.275, z2: 10.85, t: 0.12, openings: [{ offset: 1.25, width: 0.90, sill: 0, height: 2.12, type: 'door', swing: -1, hinge: 'end' }] }, // 다용도실 문
       { x1: 2.275, z1: 10.85, x2: 2.275, z2: 14.80, t: 0.16 }, // 다용도실/실외기실 | 거실 아트월
-      { x1: 0.0, z1: 13.45, x2: 2.275, z2: 13.45, t: 0.12, openings: [{ offset: 0.70, width: 0.80, sill: 0, height: 2.08, type: 'door' }] } // 실외기실 문
+      { x1: 0.0, z1: 13.45, x2: 2.275, z2: 13.45, t: 0.12, openings: [{ offset: 0.70, width: 0.80, sill: 0, height: 2.08, type: 'door', swing: 1 }] } // 실외기실 문
     ],
     accents: [
       { kind: 'art', x: 2.38, z: 13.20, w: 0.03, d: 4.30 },
@@ -340,8 +340,8 @@ window.UNIT_TYPES = {
       { kind: 'fridge_bank', x: 4.55, z: 8.38, w: 2.05, d: 0.66, faceDir: 2 },
       { kind: 'ac_out', x: 1.15, z: 14.25 },
       { kind: 'hatch', x: 1.10, z: 7.22 },
-      { kind: 'pantry', x: 4.00, z: 7.22, w: 3.10, d: 1.25, dark: true },
-      { kind: 'pantry', x: 7.60, z: 8.45, w: 0.85, d: 1.30, dark: true },
+      { kind: 'pantry', x: 4.00, z: 7.22, w: 3.10, d: 1.25, dark: true, openSide: 'E' },
+      { kind: 'pantry', x: 7.60, z: 8.45, w: 0.85, d: 1.30, dark: true, openSide: 'W' },
       { kind: 'shoe', x: 8.68, z: 4.25, w: 0.38, d: 1.50 },
       { kind: 'bath_tub', x: 8.02, z: 6.44, w: 1.65, d: 2.30, orient: 'E' },
       { kind: 'bath_shower', x: 8.02, z: 9.70, w: 1.65, d: 2.30, orient: 'W' },
@@ -517,29 +517,29 @@ window.UNIT_TYPES = {
       { x1: 3.25, z1: 2.945, x2: 3.25, z2: 5.45, t: 0.20, mat: 'ext' },
       { x1: 3.25, z1: 2.945, x2: 6.20, z2: 2.945, t: 0.20, mat: 'ext', openings: [{ offset: 1.15, width: 1.12, sill: 0, height: 2.15, type: 'door' }] },
       // Interior partitions
-      { x1: 6.20, z1: 2.945, x2: 10.50, z2: 2.945, t: 0.14, openings: [{ offset: 0.20, width: 0.90, sill: 0, height: 2.12, type: 'door' }] }, // 침실1 문
-      { x1: 7.45, z1: 2.945, x2: 7.45, z2: 6.165, t: 0.14, openings: [{ offset: 2.15, width: 0.90, sill: 0, height: 2.12, type: 'door' }] }, // 침실2 문
+      { x1: 6.20, z1: 2.945, x2: 10.50, z2: 2.945, t: 0.14, openings: [{ offset: 0.20, width: 0.90, sill: 0, height: 2.12, type: 'door', swing: 1 }] }, // 침실1 문
+      { x1: 7.45, z1: 2.945, x2: 7.45, z2: 6.165, t: 0.14, openings: [{ offset: 2.15, width: 0.90, sill: 0, height: 2.12, type: 'door', swing: 1, hinge: 'end' }] }, // 침실2 문
       { x1: 7.45, z1: 6.165, x2: 11.10, z2: 6.165, t: 0.14 },
-      { x1: 4.15, z1: 2.945, x2: 4.15, z2: 4.86, t: 0.10, openings: [{ offset: 0.55, width: 0.80, sill: 0, height: 2.10, type: 'door' }] }, // 현관팬트리 문
+      { x1: 4.15, z1: 2.945, x2: 4.15, z2: 4.86, t: 0.10, openings: [{ offset: 0.55, width: 0.80, sill: 0, height: 2.10, type: 'door', swing: -1 }] }, // 현관팬트리 문
       { x1: 6.20, z1: 2.945, x2: 6.20, z2: 4.86, t: 0.08, openings: [{ offset: 0.20, width: 1.48, sill: 0, height: 2.16, type: 'slider' }] }, // 현관 3연동 중문
       { x1: 3.25, z1: 4.86, x2: 6.20, z2: 4.86, t: 0.12 },
       { x1: 4.45, z1: 4.86, x2: 4.45, z2: 7.33, t: 0.12 },
-      { x1: 6.20, z1: 4.86, x2: 6.20, z2: 7.33, t: 0.12, openings: [{ offset: 1.55, width: 0.75, sill: 0, height: 2.08, type: 'door' }] }, // 욕실1 문
+      { x1: 6.20, z1: 4.86, x2: 6.20, z2: 7.33, t: 0.12, openings: [{ offset: 0.15, width: 0.75, sill: 0, height: 2.08, type: 'door', swing: -1 }] }, // 욕실1 문 (북측)
       { x1: 4.45, z1: 7.33, x2: 6.20, z2: 7.33, t: 0.12 },
       { x1: 4.95, z1: 7.33, x2: 4.95, z2: 8.70, t: 0.10 },
       { x1: 6.20, z1: 7.33, x2: 6.20, z2: 8.70, t: 0.10, openings: [{ offset: 0.22, width: 0.90, sill: 0, height: 2.12, type: 'slider' }] }, // 주방팬트리1
-      { x1: 2.46, z1: 5.45, x2: 2.46, z2: 8.34, t: 0.12, openings: [{ offset: 1.95, width: 0.75, sill: 0, height: 2.08, type: 'door' }] }, // 욕실2 문
+      { x1: 2.46, z1: 5.45, x2: 2.46, z2: 8.34, t: 0.12, openings: [{ offset: 1.95, width: 0.75, sill: 0, height: 2.08, type: 'door', swing: 1, hinge: 'end' }] }, // 욕실2 문
       { x1: 4.23, z1: 5.45, x2: 4.23, z2: 8.34, t: 0.12 },
       { x1: 2.46, z1: 8.34, x2: 6.20, z2: 8.34, t: 0.14 },
       { x1: 0.0, z1: 8.34, x2: 2.46, z2: 8.34, t: 0.10, openings: [{ offset: 0.35, width: 1.45, sill: 0, height: 2.15, type: 'arch' }] }, // 안방-드레스룸
       { x1: 3.855, z1: 8.34, x2: 3.855, z2: 12.61, t: 0.16, openings: [{ offset: 0.15, width: 0.95, sill: 0, height: 2.12, type: 'door', swing: -1 }] }, // 안방 문
       { x1: 8.545, z1: 6.165, x2: 8.545, z2: 8.19, t: 0.12 },
-      { x1: 8.545, z1: 8.19, x2: 12.435, z2: 8.19, t: 0.12, openings: [{ offset: 0.85, width: 0.90, sill: 0, height: 2.10, type: 'slider' }] }, // 다용도실 문
-      { x1: 11.10, z1: 5.45, x2: 11.10, z2: 7.15, t: 0.12 },
-      { x1: 11.10, z1: 7.15, x2: 12.435, z2: 7.15, t: 0.12, openings: [{ offset: 0.25, width: 0.75, sill: 0, height: 2.05, type: 'door' }] }, // 실외기실 문
-      { x1: 8.545, z1: 11.53, x2: 12.435, z2: 11.53, t: 0.14, openings: [{ offset: 0.20, width: 0.90, sill: 0, height: 2.12, type: 'door' }] }, // 알파룸 문
+      { x1: 8.545, z1: 8.19, x2: 12.435, z2: 8.19, t: 0.12, openings: [{ offset: 1.25, width: 0.90, sill: 0, height: 2.12, type: 'door', swing: 1 }] }, // 다용도실 문
+      { x1: 11.10, z1: 5.45, x2: 11.10, z2: 7.15, t: 0.12, openings: [{ offset: 0.80, width: 0.78, sill: 0, height: 2.05, type: 'door', swing: -1 }] }, // 실외기실 문 (서측)
+      { x1: 11.10, z1: 7.15, x2: 12.435, z2: 7.15, t: 0.12 },
+      { x1: 8.545, z1: 11.53, x2: 12.435, z2: 11.53, t: 0.14, openings: [{ offset: 0.20, width: 0.90, sill: 0, height: 2.12, type: 'door', swing: -1 }] }, // 알파룸 문
       { x1: 8.545, z1: 11.53, x2: 8.545, z2: 15.11, t: 0.12 }, // 거실 | 알파룸 벽
-      { x1: 11.105, z1: 11.53, x2: 11.105, z2: 13.61, t: 0.12, openings: [{ offset: 0.35, width: 0.80, sill: 0, height: 2.08, type: 'door' }] } // 피난구 문
+      { x1: 11.105, z1: 11.53, x2: 11.105, z2: 13.61, t: 0.12, openings: [{ offset: 0.15, width: 0.80, sill: 0, height: 2.08, type: 'door', swing: -1 }] } // 피난구 문
     ],
     accents: [
       { kind: 'art', x: 3.96, z: 11.80, w: 0.03, d: 4.40 },
@@ -563,8 +563,8 @@ window.UNIT_TYPES = {
       { kind: 'fridge_bank', x: 8.20, z: 8.55, w: 2.05, d: 0.66, faceDir: 2 },
       { kind: 'ac_out', x: 11.78, z: 6.30 },
       { kind: 'hatch', x: 11.78, z: 12.55 },
-      { kind: 'pantry', x: 5.58, z: 8.00, w: 1.05, d: 1.15, dark: true },
-      { kind: 'pantry', x: 3.70, z: 3.90, w: 0.75, d: 1.55, dark: false },
+      { kind: 'pantry', x: 5.58, z: 8.00, w: 1.05, d: 1.15, dark: true, openSide: 'E' },
+      { kind: 'pantry', x: 3.70, z: 3.90, w: 0.75, d: 1.55, dark: false, openSide: 'E' },
       { kind: 'shoe', x: 4.55, z: 4.62, w: 1.45, d: 0.38 },
       { kind: 'bath_tub', x: 5.32, z: 6.10, w: 1.60, d: 2.30, orient: 'E' },
       { kind: 'bath_shower', x: 3.35, z: 6.90, w: 1.60, d: 2.30, orient: 'E' },
@@ -735,29 +735,30 @@ window.UNIT_TYPES = {
       { x1: 4.20, z1: 1.05, x2: 4.20, z2: 3.70, t: 0.20, mat: 'ext' },
       // West Exterior (현관 + 욕실1 + 침실1)
       { x1: 3.70, z1: 3.70, x2: 4.20, z2: 3.70, t: 0.20, mat: 'ext' },
-      { x1: 3.70, z1: 3.70, x2: 3.70, z2: 5.10, t: 0.20, mat: 'ext', openings: [{ offset: 0.15, width: 1.12, sill: 0, height: 2.15, type: 'door' }] },
+      { x1: 3.70, z1: 3.70, x2: 3.70, z2: 5.10, t: 0.20, mat: 'ext', openings: [{ offset: 0.15, width: 1.12, sill: 0, height: 2.15, type: 'door', swing: -1, hinge: 'end' }] },
       { x1: 2.50, z1: 5.10, x2: 3.70, z2: 5.10, t: 0.20, mat: 'ext' },
       { x1: 2.50, z1: 5.10, x2: 2.50, z2: 5.30, t: 0.20, mat: 'ext' },
       { x1: 0.0, z1: 5.30, x2: 2.50, z2: 5.30, t: 0.20, mat: 'ext' },
       { x1: 0.0, z1: 5.30, x2: 0.0, z2: 12.11, t: 0.20, mat: 'ext' },
       // Interior partitions
-      { x1: 0.0, z1: 8.09, x2: 3.505, z2: 8.09, t: 0.14, openings: [{ offset: 2.38, width: 0.90, sill: 0, height: 2.12, type: 'door' }] },
-      { x1: 3.505, z1: 8.09, x2: 6.685, z2: 8.09, t: 0.14, openings: [{ offset: 2.10, width: 0.90, sill: 0, height: 2.12, type: 'door' }] },
+      { x1: 0.0, z1: 8.09, x2: 3.505, z2: 8.09, t: 0.14, openings: [{ offset: 2.38, width: 0.90, sill: 0, height: 2.12, type: 'door', swing: -1, hinge: 'end' }] },
+      { x1: 3.505, z1: 8.09, x2: 6.685, z2: 8.09, t: 0.14, openings: [{ offset: 2.10, width: 0.90, sill: 0, height: 2.12, type: 'door', swing: -1, hinge: 'end' }] },
       { x1: 3.505, z1: 8.09, x2: 3.505, z2: 12.11, t: 0.14 },
       { x1: 6.685, z1: 8.09, x2: 6.685, z2: 12.11, t: 0.14 },
       { x1: 11.865, z1: 8.09, x2: 11.865, z2: 12.11, t: 0.14 },
-      { x1: 11.865, z1: 8.09, x2: 15.125, z2: 8.09, t: 0.14, openings: [{ offset: 0.22, width: 0.90, sill: 0, height: 2.12, type: 'door' }] },
-      { x1: 1.84, z1: 5.30, x2: 1.84, z2: 8.09, t: 0.12, openings: [{ offset: 1.85, width: 0.75, sill: 0, height: 2.08, type: 'door' }] },
-      { x1: 3.70, z1: 5.10, x2: 3.70, z2: 6.85, t: 0.10, openings: [{ offset: 0.45, width: 0.80, sill: 0, height: 2.10, type: 'door' }] },
-      { x1: 3.70, z1: 6.85, x2: 5.55, z2: 6.85, t: 0.08, openings: [{ offset: 0.18, width: 1.48, sill: 0, height: 2.16, type: 'slider' }] },
-      { x1: 5.55, z1: 3.70, x2: 5.55, z2: 6.85, t: 0.12 },
-      { x1: 5.55, z1: 6.85, x2: 6.685, z2: 6.85, t: 0.10, openings: [{ offset: 0.12, width: 0.88, sill: 0, height: 2.12, type: 'slider' }] },
-      { x1: 6.685, z1: 4.95, x2: 6.685, z2: 6.85, t: 0.10 },
-      { x1: 4.20, z1: 3.70, x2: 8.20, z2: 3.70, t: 0.12, openings: [{ offset: 0.80, width: 0.85, sill: 0, height: 2.10, type: 'door' }, { offset: 2.65, width: 0.90, sill: 0, height: 2.10, type: 'slider' }] },
+      { x1: 11.865, z1: 8.09, x2: 15.125, z2: 8.09, t: 0.14, openings: [{ offset: 0.15, width: 0.90, sill: 0, height: 2.12, type: 'door', swing: -1 }] }, // 알파룸 문
+      { x1: 1.84, z1: 5.30, x2: 1.84, z2: 8.09, t: 0.12, openings: [{ offset: 1.85, width: 0.75, sill: 0, height: 2.08, type: 'door', swing: -1, hinge: 'end' }] }, // 욕실1 문
+      { x1: 3.70, z1: 5.10, x2: 3.70, z2: 6.85, t: 0.10, openings: [{ offset: 0.45, width: 0.80, sill: 0, height: 2.10, type: 'door', swing: -1 }] }, // 현관팬트리 문
+      { x1: 3.70, z1: 6.85, x2: 5.55, z2: 6.85, t: 0.08, openings: [{ offset: 0.18, width: 1.48, sill: 0, height: 2.16, type: 'slider' }] }, // 현관 3연동 중문
+      { x1: 5.55, z1: 3.70, x2: 5.55, z2: 6.85, t: 0.12, openings: [{ offset: 0.15, width: 0.85, sill: 0, height: 2.10, type: 'door', swing: 1 }] }, // 현관->주방/다용도실 스윙도어
+      { x1: 5.55, z1: 4.95, x2: 6.685, z2: 4.95, t: 0.10 }, // 주방팬트리1 북벽
+      { x1: 5.55, z1: 6.85, x2: 6.685, z2: 6.85, t: 0.12 }, // 주방팬트리1 남벽 (복도 가구알판)
+      { x1: 6.685, z1: 4.95, x2: 6.685, z2: 6.85, t: 0.10, openings: [{ offset: 0.25, width: 1.35, sill: 0, height: 2.12, type: 'slider' }] }, // 주방팬트리1 문 (동측 주방향)
+      { x1: 4.20, z1: 3.70, x2: 8.20, z2: 3.70, t: 0.12, openings: [{ offset: 1.48, width: 0.90, sill: 0, height: 2.12, type: 'door', swing: 1 }] }, // 다용도실 문
       { x1: 11.865, z1: 2.35, x2: 11.865, z2: 6.85, t: 0.14 },
       { x1: 11.865, z1: 5.20, x2: 13.80, z2: 5.20, t: 0.12 },
-      { x1: 11.865, z1: 6.85, x2: 13.80, z2: 6.85, t: 0.10, openings: [{ offset: 0.25, width: 1.35, sill: 0, height: 2.12, type: 'slider' }] }, // 주방팬트리2
-      { x1: 13.80, z1: 0.0, x2: 13.80, z2: 8.09, t: 0.14, openings: [{ offset: 0.65, width: 0.80, sill: 0, height: 2.08, type: 'door' }, { offset: 3.85, width: 0.75, sill: 0, height: 2.08, type: 'door' }, { offset: 6.95, width: 0.95, sill: 0, height: 2.12, type: 'door', swing: 1 }] },
+      { x1: 11.865, z1: 6.85, x2: 13.80, z2: 6.85, t: 0.10, openings: [{ offset: 0.25, width: 1.35, sill: 0, height: 2.12, type: 'slider' }] }, // 주방팬트리2 문 (남측)
+      { x1: 13.80, z1: 0.0, x2: 13.80, z2: 8.09, t: 0.14, openings: [{ offset: 1.45, width: 0.80, sill: 0, height: 2.08, type: 'door', swing: 1 }, { offset: 3.25, width: 0.75, sill: 0, height: 2.08, type: 'door', swing: -1 }, { offset: 6.95, width: 0.95, sill: 0, height: 2.12, type: 'door', swing: 1, hinge: 'end' }] },
       { x1: 13.80, z1: 4.20, x2: 17.705, z2: 4.20, t: 0.10, openings: [{ offset: 0.55, width: 2.80, sill: 0, height: 2.15, type: 'slider' }] }, // 안방 슬라이딩 4도어
       { x1: 12.44, z1: 0.0, x2: 12.44, z2: 2.35, t: 0.12 },
       { x1: 11.28, z1: 2.35, x2: 13.80, z2: 2.35, t: 0.14 }
@@ -784,9 +785,9 @@ window.UNIT_TYPES = {
       { kind: 'fridge_bank', x: 11.45, z: 4.55, w: 0.66, d: 2.25, faceDir: -1 },
       { kind: 'ac_out', x: 13.12, z: 0.95 },
       { kind: 'hatch', x: 11.86, z: 1.10 },
-      { kind: 'pantry', x: 6.12, z: 5.90, w: 0.95, d: 1.55, dark: true },
-      { kind: 'pantry', x: 12.82, z: 6.02, w: 1.65, d: 1.35, dark: true },
-      { kind: 'pantry', x: 3.10, z: 5.95, w: 0.95, d: 1.40, dark: false },
+      { kind: 'pantry', x: 6.12, z: 5.90, w: 0.95, d: 1.55, dark: true, openSide: 'E' },
+      { kind: 'pantry', x: 12.82, z: 6.02, w: 1.65, d: 1.35, dark: true, openSide: 'S' },
+      { kind: 'pantry', x: 3.10, z: 5.95, w: 0.95, d: 1.40, dark: false, openSide: 'E' },
       { kind: 'shoe', x: 5.25, z: 5.10, w: 0.38, d: 1.65 },
       { kind: 'bath_tub', x: 0.92, z: 6.70, w: 1.60, d: 2.40, orient: 'W' },
       { kind: 'bath_shower', x: 12.82, z: 3.78, w: 1.65, d: 2.45, orient: 'W' },
@@ -962,32 +963,33 @@ window.UNIT_TYPES = {
       // West Exterior (안방 + 드레스룸 + 피난구)
       { x1: 0.0, z1: 0.0, x2: 0.0, z2: 12.24, t: 0.20, mat: 'ext', openings: [{ offset: 3.40, width: 1.22, sill: 0.90, height: 1.10, type: 'window' }] },
       // Interior partitions
-      { x1: 0.0, z1: 1.50, x2: 2.285, z2: 1.50, t: 0.14, openings: [{ offset: 0.65, width: 0.80, sill: 0, height: 2.08, type: 'door' }] },
-      { x1: 2.285, z1: 0.0, x2: 2.285, z2: 3.68, t: 0.14 },
-      { x1: 1.88, z1: 3.68, x2: 6.245, z2: 3.68, t: 0.14, openings: [{ offset: 3.25, width: 0.90, sill: 0, height: 2.12, type: 'door' }] }, // 알파룸 문
+      { x1: 0.0, z1: 1.50, x2: 2.285, z2: 1.50, t: 0.14, openings: [{ offset: 0.65, width: 0.80, sill: 0, height: 2.08, type: 'door', swing: -1, hinge: 'end' }] },
+      { x1: 2.285, z1: 0.0, x2: 2.285, z2: 3.68, t: 0.14, openings: [{ offset: 2.72, width: 0.85, sill: 0, height: 2.12, type: 'door', swing: 1, hinge: 'end' }] }, // 드레스룸->알파룸 문
+      { x1: 1.88, z1: 3.68, x2: 6.245, z2: 3.68, t: 0.14, openings: [{ offset: 3.35, width: 0.90, sill: 0, height: 2.12, type: 'door', swing: 1, hinge: 'end' }] }, // 알파룸 주방향 문
       { x1: 1.88, z1: 4.365, x2: 3.905, z2: 4.365, t: 0.14 },
-      { x1: 1.88, z1: 4.365, x2: 1.88, z2: 6.89, t: 0.12, openings: [{ offset: 1.65, width: 0.75, sill: 0, height: 2.08, type: 'door' }] }, // 욕실2 문
+      { x1: 1.88, z1: 4.365, x2: 1.88, z2: 6.89, t: 0.12, openings: [{ offset: 1.65, width: 0.75, sill: 0, height: 2.08, type: 'door', swing: 1, hinge: 'end' }] }, // 욕실2 문
       { x1: 3.905, z1: 3.68, x2: 3.905, z2: 8.50, t: 0.14 },
-      { x1: 3.905, z1: 6.89, x2: 3.905, z2: 12.24, t: 0.16, openings: [{ offset: 1.85, width: 0.95, sill: 0, height: 2.12, type: 'door', swing: -1 }] }, // 안방 문
+      { x1: 3.905, z1: 8.50, x2: 3.905, z2: 12.24, t: 0.16, openings: [{ offset: 0.08, width: 0.95, sill: 0, height: 2.12, type: 'door', swing: -1 }] }, // 안방 문
       { x1: 1.88, z1: 6.89, x2: 3.905, z2: 6.89, t: 0.14 },
       { x1: 0.0, z1: 6.89, x2: 1.88, z2: 6.89, t: 0.10, openings: [{ offset: 0.25, width: 1.38, sill: 0, height: 2.15, type: 'arch' }] }, // 안방-드레스룸
       { x1: 5.10, z1: 4.365, x2: 5.10, z2: 6.89, t: 0.10, openings: [{ offset: 0.55, width: 1.15, sill: 0, height: 2.12, type: 'slider' }] }, // 주방팬트리2
       { x1: 5.10, z1: 6.89, x2: 5.10, z2: 8.50, t: 0.10, openings: [{ offset: 0.25, width: 1.05, sill: 0, height: 2.12, type: 'slider' }] }, // 주방팬트리1
       { x1: 3.905, z1: 6.89, x2: 5.10, z2: 6.89, t: 0.10 },
       { x1: 3.905, z1: 8.50, x2: 5.10, z2: 8.50, t: 0.12 },
-      { x1: 10.60, z1: 3.68, x2: 10.60, z2: 8.50, t: 0.12, openings: [{ offset: 0.05, width: 0.62, sill: 0, height: 2.08, type: 'door' }] },
+      { x1: 10.60, z1: 5.55, x2: 10.60, z2: 8.50, t: 0.12 },
       { x1: 12.20, z1: 2.15, x2: 12.20, z2: 3.45, t: 0.12 },
-      { x1: 12.20, z1: 3.45, x2: 13.80, z2: 3.45, t: 0.12, openings: [{ offset: 0.30, width: 0.75, sill: 0, height: 2.05, type: 'door' }] },
-      { x1: 10.60, z1: 4.35, x2: 13.80, z2: 4.35, t: 0.12, openings: [{ offset: 1.45, width: 0.85, sill: 0, height: 2.10, type: 'door' }] }, // 다용도실->현관 스윙도어
-      { x1: 11.85, z1: 5.55, x2: 11.85, z2: 8.50, t: 0.10, openings: [{ offset: 0.70, width: 0.85, sill: 0, height: 2.10, type: 'door' }] }, // 현관팬트리 문
+      { x1: 12.20, z1: 3.45, x2: 13.80, z2: 3.45, t: 0.12, openings: [{ offset: 0.30, width: 0.75, sill: 0, height: 2.05, type: 'door', swing: -1 }] },
+      { x1: 10.60, z1: 4.35, x2: 13.80, z2: 4.35, t: 0.12, openings: [{ offset: 0.15, width: 0.90, sill: 0, height: 2.12, type: 'door', swing: 1 }] }, // 다용도실 문 (서측 주방향)
+      { x1: 11.85, z1: 4.35, x2: 11.85, z2: 5.55, t: 0.10, openings: [{ offset: 0.15, width: 0.88, sill: 0, height: 2.10, type: 'door', swing: -1 }] }, // 현관->주방/다용도실 스윙도어
+      { x1: 11.85, z1: 5.55, x2: 11.85, z2: 8.50, t: 0.10, openings: [{ offset: 0.70, width: 0.85, sill: 0, height: 2.10, type: 'door', swing: -1 }] }, // 현관팬트리 문
       { x1: 10.60, z1: 5.55, x2: 11.85, z2: 5.55, t: 0.10 },
       { x1: 10.60, z1: 8.50, x2: 11.85, z2: 8.50, t: 0.12 },
       { x1: 11.85, z1: 8.50, x2: 13.56, z2: 8.50, t: 0.08, openings: [{ offset: 0.14, width: 1.44, sill: 0, height: 2.16, type: 'slider' }] }, // 현관 3연동 중문
-      { x1: 13.56, z1: 7.05, x2: 13.56, z2: 9.84, t: 0.12, openings: [{ offset: 1.90, width: 0.75, sill: 0, height: 2.08, type: 'door' }] }, // 욕실1 문
+      { x1: 13.56, z1: 7.05, x2: 13.56, z2: 9.84, t: 0.12, openings: [{ offset: 1.90, width: 0.75, sill: 0, height: 2.08, type: 'door', swing: 1, hinge: 'end' }] }, // 욕실1 문
       { x1: 9.125, z1: 9.84, x2: 9.125, z2: 13.86, t: 0.14 },
       { x1: 12.205, z1: 9.84, x2: 12.205, z2: 13.86, t: 0.14 },
-      { x1: 9.125, z1: 9.84, x2: 12.205, z2: 9.84, t: 0.14, openings: [{ offset: 0.20, width: 0.90, sill: 0, height: 2.12, type: 'door' }] },
-      { x1: 12.205, z1: 9.84, x2: 15.41, z2: 9.84, t: 0.14, openings: [{ offset: 0.20, width: 0.90, sill: 0, height: 2.12, type: 'door' }] }
+      { x1: 9.125, z1: 9.84, x2: 12.205, z2: 9.84, t: 0.14, openings: [{ offset: 0.20, width: 0.90, sill: 0, height: 2.12, type: 'door', swing: -1 }] },
+      { x1: 12.205, z1: 9.84, x2: 15.41, z2: 9.84, t: 0.14, openings: [{ offset: 0.20, width: 0.90, sill: 0, height: 2.12, type: 'door', swing: -1 }] }
     ],
     accents: [
       { kind: 'art', x: 9.02, z: 11.85, w: 0.03, d: 3.85 },
@@ -1011,9 +1013,9 @@ window.UNIT_TYPES = {
       { kind: 'fridge_bank', x: 10.18, z: 6.35, w: 0.66, d: 2.25, faceDir: -1 },
       { kind: 'ac_out', x: 13.00, z: 2.75 },
       { kind: 'hatch', x: 1.15, z: 0.75 },
-      { kind: 'pantry', x: 4.50, z: 5.65, w: 0.95, d: 2.10, dark: true },
-      { kind: 'pantry', x: 4.50, z: 7.70, w: 0.95, d: 1.35, dark: true },
-      { kind: 'pantry', x: 11.22, z: 7.02, w: 1.00, d: 2.40, dark: false },
+      { kind: 'pantry', x: 4.50, z: 5.65, w: 0.95, d: 2.10, dark: true, openSide: 'E' },
+      { kind: 'pantry', x: 4.50, z: 7.70, w: 0.95, d: 1.35, dark: true, openSide: 'E' },
+      { kind: 'pantry', x: 11.22, z: 7.02, w: 1.00, d: 2.40, dark: false, openSide: 'E' },
       { kind: 'shoe', x: 13.48, z: 6.25, w: 0.38, d: 1.85 },
       { kind: 'bath_tub', x: 14.48, z: 8.45, w: 1.65, d: 2.45, orient: 'E' },
       { kind: 'bath_shower', x: 2.90, z: 5.62, w: 1.80, d: 2.30, orient: 'E' },

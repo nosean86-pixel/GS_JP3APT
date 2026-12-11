@@ -873,15 +873,16 @@
             : new THREE.MeshStandardMaterial({ color: 0xeae7e1, roughness: 0.52, metalness: 0.04 });
           const handleMat = new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.25, metalness: 0.85 });
           const leafW = Math.max(0.45, w - fT * 2), leafH = opH - fT;
+          const isEndHinge = op.hinge === 'end';
           const pivot = new THREE.Group();
-          pivot.position.set(start + fT, 0, 0);
-          pivot.rotation.y = (op.swing || 1) * (isEntry ? 0.35 : 0.60);
+          pivot.position.set(isEndHinge ? (start + w - fT) : (start + fT), 0, 0);
+          pivot.rotation.y = (isEndHinge ? -1 : 1) * (op.swing || 1) * (isEntry ? 0.35 : 0.60);
           const leaf = new THREE.Mesh(new THREE.BoxGeometry(leafW, leafH, 0.036), doorMat);
-          leaf.position.set(leafW / 2, leafH / 2, 0); leaf.castShadow = true; leaf.receiveShadow = true;
+          leaf.position.set(isEndHinge ? (-leafW / 2) : (leafW / 2), leafH / 2, 0); leaf.castShadow = true; leaf.receiveShadow = true;
           pivot.add(leaf);
           wallMeshes.push({ mesh: leaf, origH: leafH, origY: leafH / 2, bottomY: 0 });
           const handle = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.022, 0.065), handleMat);
-          handle.position.set(leafW - 0.11, 1.0, 0); pivot.add(handle); fullOnlyMeshes.push(handle);
+          handle.position.set(isEndHinge ? -(leafW - 0.11) : (leafW - 0.11), 1.0, 0); pivot.add(handle); fullOnlyMeshes.push(handle);
           group.add(pivot);
         } else if (op.type === 'window' || op.type === 'slider') {
           const botBar = new THREE.Mesh(new THREE.BoxGeometry(w, fT, thickness + 0.02), fMat);
@@ -1039,9 +1040,13 @@
         addBox(0.72, 0.025, 0.72, bi.x, 0.005, bi.z, steelMat);
       } else if (bi.kind === 'pantry') {
         const pMat = bi.dark ? darkMetalMat : shelfWoodMat;
+        const openSide = bi.openSide || 'E';
         for (let s = 0; s < 4; s++) {
-          addBox(bi.w, 0.035, 0.36, bi.x, 0.48 + s * 0.44, bi.z - bi.d / 2 + 0.22, pMat);
-          addBox(0.32, 0.035, bi.d * 0.78, bi.x - bi.w / 2 + 0.20, 0.48 + s * 0.44, bi.z + 0.08, pMat);
+          const sy = 0.48 + s * 0.44;
+          if (openSide !== 'N') addBox(bi.w, 0.035, 0.34, bi.x, sy, bi.z - bi.d / 2 + 0.19, pMat);
+          if (openSide !== 'S') addBox(bi.w, 0.035, 0.34, bi.x, sy, bi.z + bi.d / 2 - 0.19, pMat);
+          if (openSide !== 'W') addBox(0.32, 0.035, bi.d * 0.72, bi.x - bi.w / 2 + 0.18, sy, bi.z, pMat);
+          if (openSide !== 'E') addBox(0.32, 0.035, bi.d * 0.72, bi.x + bi.w / 2 - 0.18, sy, bi.z, pMat);
         }
       } else if (bi.kind === 'shoe') {
         addBox(bi.w, 2.08, bi.d, bi.x, 1.18, bi.z, cabWhiteMat);
@@ -2038,18 +2043,21 @@
           ctx.setLineDash([]);
           if (flatShowOpenings) openingCallouts.push({ x: midX, y: midY, text: `슬라이딩 ${Math.round(op.width * 1000)}`, kind: 'door' });
         } else if (op.type === 'door') {
-          // True architectural 90-deg door leaf & swing arc
+          // True architectural 90-deg door leaf & swing arc (matches 3D hinge & swing direction)
           const rPx = Math.hypot(p2x - p1x, p2y - p1y);
-          const baseAng = Math.atan2(p2y - p1y, p2x - p1x);
-          const sw = (op.swing || 1) * sx;
+          const isEnd = op.hinge === 'end';
+          const hx = isEnd ? p2x : p1x, hy = isEnd ? p2y : p1y;
+          const ox = isEnd ? p1x : p2x, oy = isEnd ? p1y : p2y;
+          const baseAng = Math.atan2(oy - hy, ox - hx);
+          const sw = (isEnd ? 1 : -1) * (op.swing || 1) * sx;
           const endAng = baseAng + sw * (Math.PI / 2);
           ctx.strokeStyle = dark ? '#f8fafc' : '#1e293b';
           ctx.lineWidth = 1.8;
-          ctx.beginPath(); ctx.moveTo(p1x, p1y); ctx.lineTo(p1x + Math.cos(endAng) * rPx, p1y + Math.sin(endAng) * rPx); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(hx, hy); ctx.lineTo(hx + Math.cos(endAng) * rPx, hy + Math.sin(endAng) * rPx); ctx.stroke();
           ctx.strokeStyle = dark ? 'rgba(148,163,184,0.55)' : 'rgba(71,85,105,0.48)';
           ctx.lineWidth = 1;
           ctx.setLineDash([3, 3]);
-          ctx.beginPath(); ctx.arc(p1x, p1y, rPx, baseAng, endAng, sw < 0); ctx.stroke();
+          ctx.beginPath(); ctx.arc(hx, hy, rPx, baseAng, endAng, sw < 0); ctx.stroke();
           ctx.setLineDash([]);
           if (flatShowOpenings) openingCallouts.push({ x: midX, y: midY, text: `문 ${Math.round(op.width * 1000)}`, kind: 'door' });
         }
