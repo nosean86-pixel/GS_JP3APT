@@ -753,6 +753,7 @@
   aptRoot.add(archGroup, ceilingGroup, builtInGroup, furnitureGroup, dimOverallGroup, roomRulerGroup, measureGroup, photorealDecorGroup, photorealDownlights, dynamicLightGroup);
 
   const wallMeshes = [];
+  const solidWallBoxes = [];
   const fullOnlyMeshes = [];
   const roomIsolatable = [];
   const indirectLights = [];
@@ -788,6 +789,7 @@
     clearGroup(photorealDownlights);
     clearGroup(dynamicLightGroup);
     wallMeshes.length = 0;
+    solidWallBoxes.length = 0;
     fullOnlyMeshes.length = 0;
     roomIsolatable.length = 0;
     indirectLights.length = 0;
@@ -913,6 +915,32 @@
       if (cursor < totalLen) addSeg(cursor, totalLen - cursor, 0, H, false);
       archGroup.add(group);
       registerSpatial(group, wSpec.x1, wSpec.z1, wSpec.x2, wSpec.z2);
+
+      // Register solid wall collider boxes (exterior walls & door/slider walls solid; only open arches passable)
+      const halfT = thickness / 2;
+      const uxW = dx / totalLen, uzW = dz / totalLen;
+      const pushWallCollider = (s0, s1) => {
+        if (s1 - s0 <= 0.005) return;
+        const ax = wSpec.x1 + uxW * s0, az = wSpec.z1 + uzW * s0;
+        const bx = wSpec.x1 + uxW * s1, bz = wSpec.z1 + uzW * s1;
+        const padX = Math.abs(uzW) > 0.5 ? halfT : 0;
+        const padZ = Math.abs(uxW) > 0.5 ? halfT : 0;
+        solidWallBoxes.push({
+          x1: Math.min(ax, bx) - padX, z1: Math.min(az, bz) - padZ,
+          x2: Math.max(ax, bx) + padX, z2: Math.max(az, bz) + padZ
+        });
+      };
+      const passableArches = wSpec.mat === 'ext'
+        ? []
+        : sorted.filter((op) => op.type === 'arch');
+      let colCur = 0;
+      for (const op of passableArches) {
+        const st = Math.max(colCur, op.offset);
+        const ow = Math.min(op.width, totalLen - st);
+        if (st > colCur) pushWallCollider(colCur, st);
+        colCur = st + ow;
+      }
+      if (colCur < totalLen) pushWallCollider(colCur, totalLen);
     });
 
     // 4.3 Accent Walls & Wainscoting Arches
@@ -1232,6 +1260,174 @@
   selRing.visible = false;
   aptRoot.add(selRing);
 
+  // =========================================================================
+  // 6.5 WALL COLLISION & FLOOR-FOOTPRINT CONTAINMENT ENGINE
+  // =========================================================================
+  let selRingFlashTimer = null;
+  function flashSelRingBlocked() {
+    selRing.material.color.setHex(0xf43f5e);
+    clearTimeout(selRingFlashTimer);
+    selRingFlashTimer = setTimeout(() => { selRing.material.color.setHex(0x38bdf8); }, 420);
+  }
+
+  function isPointInsideFloors(x, z, tol = 0.03) {
+    if (!U || !U.floors) return true;
+    for (let i = 0; i < U.floors.length; i++) {
+      const f = U.floors[i];
+      if (x >= f.x1 - tol && x <= f.x2 + tol && z >= f.z1 - tol && z <= f.z2 + tol) return true;
+    }
+    return false;
+  }
+
+  // Exact 2D OBB vs Axis-Aligned Wall Box (Separating Axis Theorem)
+  function obbIntersectsWallBox(cx, cz, hx, hz, ux, uz, vx, vz, box) {
+    const bcx = (box.x1 + box.x2) * 0.5, bcz = (box.z1 + box.z2) * 0.5;
+    const bhx = (box.x2 - box.x1) * 0.5, bhz = (box.z2 - box.z1) * 0.5;
+    const dx = cx - bcx, dz = cz - bcz;
+    const aux = Math.abs(ux), auz = Math.abs(uz), avx = Math.abs(vx), avz = Math.abs(vz);
+    if (Math.abs(dx) >= bhx + hx * aux + hz * avx) return false;
+    if (Math.abs(dz) >= bhz + hx * auz + hz * avz) return false;
+    if (Math.abs(dx * ux + dz * uz) >= hx + bhx * aux + bhz * auz) return false;
+    if (Math.abs(dx * vx + dz * vz) >= hz + bhx * avx + bhz * avz) return false;
+    return true;
+  }
+
+  function isPlacementValid(x, z, w, d, rotDeg, roomBox = null, wallMargin = 0.004) {
+    const rad = ((rotDeg || 0) * Math.PI) / 180;
+    const cos = Math.cos(rad), sin = Math.sin(rad);
+    // Three.js rotation.y: local +X -> (cos, -sin), local +Z -> (sin, cos)
+    const ux = cos, uz = -sin, vx = sin, vz = cos;
+    const hx = Math.max(0.01, w * 0.5 + wallMargin);
+    const hz = Math.max(0.01, d * 0.5 + wallMargin);
+
+    // 1. Optional isolated room box constraint
+    if (roomBox) {
+      const extX = Math.max(0.01, w * 0.5) * Math.abs(ux) + Math.max(0.01, d * 0.5) * Math.abs(vx);
+      const extZ = Math.max(0.01, w * 0.5) * Math.abs(uz) + Math.max(0.01, d * 0.5) * Math.abs(vz);
+      if (x - extX < roomBox[0] + 0.02 || x + extX > roomBox[2] - 0.02 ||
+          z - extZ < roomBox[1] + 0.02 || z + extZ > roomBox[3] - 0.02) {
+        return false;
+      }
+    }
+
+    // 2. Interior floor-footprint containment (center + 4 inset corners + 4 edge midpoints)
+    if (!isPointInsideFloors(x, z, 0.03)) return false;
+    const ix = Math.max(0, w * 0.5 - 0.05), iz = Math.max(0, d * 0.5 - 0.05);
+    if (ix > 0.01 || iz > 0.01) {
+      const dx1 = ix * ux, dz1 = ix * uz, dx2 = iz * vx, dz2 = iz * vz;
+      if (!isPointInsideFloors(x - dx1 - dx2, z - dz1 - dz2, 0.03) ||
+          !isPointInsideFloors(x + dx1 - dx2, z + dz1 - dz2, 0.03) ||
+          !isPointInsideFloors(x - dx1 + dx2, z - dz1 + dz2, 0.03) ||
+          !isPointInsideFloors(x + dx1 + dx2, z + dz1 + dz2, 0.03) ||
+          !isPointInsideFloors(x - dx1, z - dz1, 0.03) ||
+          !isPointInsideFloors(x + dx1, z + dz1, 0.03) ||
+          !isPointInsideFloors(x - dx2, z - dz2, 0.03) ||
+          !isPointInsideFloors(x + dx2, z + dz2, 0.03)) {
+        return false;
+      }
+    }
+
+    // 3. Solid wall collision check
+    for (let i = 0; i < solidWallBoxes.length; i++) {
+      if (obbIntersectsWallBox(x, z, hx, hz, ux, uz, vx, vz, solidWallBoxes[i])) return false;
+    }
+    return true;
+  }
+
+  function findNearestValidPos(x, z, w, d, rotDeg, maxRadius = 1.8, roomBox = null) {
+    if (isPlacementValid(x, z, w, d, rotDeg, roomBox, 0.004)) return { x, z };
+    const cardinal = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+    for (let r = 0.05; r <= maxRadius + 1e-4; r += (r < 0.55 ? 0.05 : 0.10)) {
+      for (let c = 0; c < 4; c++) {
+        const tx = x + cardinal[c][0] * r, tz = z + cardinal[c][1] * r;
+        if (isPlacementValid(tx, tz, w, d, rotDeg, roomBox, 0.004)) return { x: tx, z: tz };
+      }
+      const nAng = r < 0.55 ? 12 : 16;
+      for (let k = 0; k < nAng; k++) {
+        const a = (k * Math.PI * 2) / nAng;
+        const tx = x + Math.cos(a) * r, tz = z + Math.sin(a) * r;
+        if (isPlacementValid(tx, tz, w, d, rotDeg, roomBox, 0.004)) return { x: tx, z: tz };
+      }
+    }
+    return null;
+  }
+
+  function resolveDragMove(fromX, fromZ, toX, toZ, w, d, rotDeg, roomBox = null) {
+    const clampBox = roomBox || U.bounds;
+    const cx = Math.max(clampBox[0], Math.min(clampBox[2], toX));
+    const cz = Math.max(clampBox[1], Math.min(clampBox[3], toZ));
+
+    const isSegmentClear = (ax, az, bx, bz) => {
+      const dist = Math.hypot(bx - ax, bz - az);
+      const steps = Math.max(1, Math.ceil(dist / 0.08));
+      for (let i = 1; i <= steps; i++) {
+        const t = i / steps;
+        if (!isPlacementValid(ax + (bx - ax) * t, az + (bz - az) * t, w, d, rotDeg, roomBox, 0.004)) return false;
+      }
+      return true;
+    };
+
+    // 1. Direct unobstructed move within valid interior floor
+    if (isPlacementValid(cx, cz, w, d, rotDeg, roomBox, 0.004) && isSegmentClear(fromX, fromZ, cx, cz)) {
+      return { x: cx, z: cz, blocked: false };
+    }
+
+    // 2. Deliberate cross-room placement: allow entering another room's open floor once clearly off walls (>=5cm margin)
+    if (isPlacementValid(cx, cz, w, d, rotDeg, roomBox, 0.05)) {
+      return { x: cx, z: cz, blocked: false };
+    }
+
+    // 3. Stepped wall-slide + binary-search flush stop against the wall
+    let curX = fromX, curZ = fromZ;
+    if (!isPlacementValid(curX, curZ, w, d, rotDeg, roomBox, 0.004)) {
+      if (isPlacementValid(cx, cz, w, d, rotDeg, roomBox, 0.004)) return { x: cx, z: cz, blocked: false };
+      const esc = findNearestValidPos(cx, cz, w, d, rotDeg, 1.5, roomBox);
+      return esc ? { x: esc.x, z: esc.z, blocked: true } : { x: fromX, z: fromZ, blocked: true };
+    }
+
+    const totalDist = Math.hypot(cx - curX, cz - curZ);
+    const steps = Math.max(1, Math.ceil(totalDist / 0.06));
+    const stepX = (cx - curX) / steps;
+    const stepZ = (cz - curZ) / steps;
+    let hitWall = false;
+
+    for (let i = 0; i < steps; i++) {
+      const nx = curX + stepX, nz = curZ + stepZ;
+      if (isPlacementValid(nx, nz, w, d, rotDeg, roomBox, 0.004)) {
+        curX = nx; curZ = nz;
+      } else {
+        hitWall = true;
+        if (Math.abs(stepX) > 1e-5) {
+          if (isPlacementValid(curX + stepX, curZ, w, d, rotDeg, roomBox, 0.004)) {
+            curX += stepX;
+          } else {
+            let lo = 0, hi = 1;
+            for (let b = 0; b < 6; b++) {
+              const mid = (lo + hi) * 0.5;
+              if (isPlacementValid(curX + stepX * mid, curZ, w, d, rotDeg, roomBox, 0.004)) lo = mid;
+              else hi = mid;
+            }
+            curX += stepX * lo;
+          }
+        }
+        if (Math.abs(stepZ) > 1e-5) {
+          if (isPlacementValid(curX, curZ + stepZ, w, d, rotDeg, roomBox, 0.004)) {
+            curZ += stepZ;
+          } else {
+            let lo = 0, hi = 1;
+            for (let b = 0; b < 6; b++) {
+              const mid = (lo + hi) * 0.5;
+              if (isPlacementValid(curX, curZ + stepZ * mid, w, d, rotDeg, roomBox, 0.004)) lo = mid;
+              else hi = mid;
+            }
+            curZ += stepZ * lo;
+          }
+        }
+      }
+    }
+    return { x: curX, z: curZ, blocked: hitWall };
+  }
+
   function addFurnitureItem(cfg, selectAfter = false) {
     const spec = FURNITURE_CATALOG.find((c) => c.type === cfg.type);
     if (!spec) return null;
@@ -1278,6 +1474,8 @@
 
   function selectFurniture(item) {
     selectedItem = item;
+    clearTimeout(selRingFlashTimer);
+    selRing.material.color.setHex(0x38bdf8);
     const panel = document.getElementById('selectionPanel');
     if (!item) { panel.classList.add('hidden'); updateSelectionRing(); return; }
     panel.classList.remove('hidden');
@@ -2328,13 +2526,16 @@
       getPointerNDC(e.clientX, e.clientY); raycaster.setFromCamera(mouse, camera);
       if (raycaster.ray.intersectPlane(floorPlane, dragIntersect)) {
         const sx = isMirrored ? -1 : 1;
-        let wx = dragIntersect.x * sx + dragOffset.x, wz = dragIntersect.z + dragOffset.z;
-        const rb = (focusedRoomId && isolateFocusedRoom && U.roomBounds[focusedRoomId]) ? U.roomBounds[focusedRoomId] : U.bounds;
-        wx = Math.max(px(rb[0] + 0.15), Math.min(px(rb[2] - 0.15), wx));
-        wz = Math.max(pz(rb[1] + 0.15), Math.min(pz(rb[3] - 0.15), wz));
-        if (snapEnabled) { wx = Math.round(wx * 10) / 10; wz = Math.round(wz * 10) / 10; }
-        draggingItem.mesh.position.x = wx; draggingItem.mesh.position.z = wz;
-        draggingItem.x = wx + U.cx; draggingItem.z = wz + U.cz;
+        let tx = dragIntersect.x * sx + dragOffset.x + U.cx;
+        let tz = dragIntersect.z + dragOffset.z + U.cz;
+        if (snapEnabled) { tx = Math.round(tx * 10) / 10; tz = Math.round(tz * 10) / 10; }
+        const rb = (focusedRoomId && isolateFocusedRoom && U.roomBounds[focusedRoomId]) ? U.roomBounds[focusedRoomId] : null;
+        const itemW = draggingItem.baseW * draggingItem.scaleX;
+        const itemD = draggingItem.baseD * draggingItem.scaleZ;
+        const res = resolveDragMove(draggingItem.x, draggingItem.z, tx, tz, itemW, itemD, draggingItem.rot, rb);
+        draggingItem.x = res.x; draggingItem.z = res.z;
+        draggingItem.mesh.position.x = px(res.x); draggingItem.mesh.position.z = pz(res.z);
+        selRing.material.color.setHex(res.blocked ? 0xf43f5e : 0x38bdf8);
         updateSelectionRing();
       }
       return;
@@ -2373,6 +2574,7 @@
     }
     if (activePointers.size === 0) {
       if (pointerState === 'dragItem' && draggingItem && moved >= 4) saveLayoutToStorage();
+      selRing.material.color.setHex(0x38bdf8);
       pointerState = 'idle'; draggingItem = null; pendingSelectItem = null; canvas.classList.remove('dragging-item', 'orbiting');
     }
   }
@@ -2497,7 +2699,17 @@
       btn.addEventListener('click', () => {
         if (!furnitureVisible) setFurnitureVisible(true);
         let last = null;
-        b.items.forEach((cfg) => { last = addFurnitureItem(cfg, false); });
+        const rb = (b.room && U.roomBounds[b.room]) ? U.roomBounds[b.room] : null;
+        b.items.forEach((cfg) => {
+          const spec = FURNITURE_CATALOG.find((c) => c.type === cfg.type);
+          let pxPos = cfg.x, pzPos = cfg.z;
+          if (spec) {
+            const valid = findNearestValidPos(cfg.x, cfg.z, spec.w, spec.d, cfg.rot || 0, 2.2, rb)
+              || findNearestValidPos(cfg.x, cfg.z, spec.w, spec.d, cfg.rot || 0, 3.0, null);
+            if (valid) { pxPos = valid.x; pzPos = valid.z; }
+          }
+          last = addFurnitureItem({ ...cfg, x: pxPos, z: pzPos }, false);
+        });
         if (last) selectFurniture(last);
         saveLayoutToStorage();
         if (flatMode) renderFlatBlueprint();
@@ -2543,6 +2755,7 @@
     btn.addEventListener('click', () => {
       if (!furnitureVisible) setFurnitureVisible(true);
       let sxPos, szPos;
+      const isoBox = (focusedRoomId && isolateFocusedRoom && U.roomBounds[focusedRoomId]) ? U.roomBounds[focusedRoomId] : null;
       if (focusedRoomId && U.roomBounds[focusedRoomId]) {
         const rb = U.roomBounds[focusedRoomId]; sxPos = (rb[0] + rb[2]) / 2; szPos = (rb[1] + rb[3]) / 2;
       } else {
@@ -2550,6 +2763,12 @@
         sxPos = Math.max(U.bounds[0] + 0.5, Math.min(U.bounds[2] - 0.5, camState.target.x * sx + U.cx));
         szPos = Math.max(U.bounds[1] + 0.5, Math.min(U.bounds[3] - 0.5, camState.target.z + U.cz));
       }
+      let valid = findNearestValidPos(sxPos, szPos, spec.w, spec.d, 0, 3.0, isoBox);
+      if (!valid && U.roomBounds.living) {
+        const lb = U.roomBounds.living;
+        valid = findNearestValidPos((lb[0] + lb[2]) / 2, (lb[1] + lb[3]) / 2, spec.w, spec.d, 0, 3.0, null);
+      }
+      if (valid) { sxPos = valid.x; szPos = valid.z; }
       addFurnitureItem({ type: spec.type, name: fullName, x: sxPos, z: szPos, rot: 0 }, true);
       saveLayoutToStorage();
       if (window.innerWidth < 768) setMobileSidebar(false);
@@ -2782,9 +3001,24 @@
   }
   function rotateSelected(deg) {
     if (!selectedItem) return;
-    selectedItem.rot = (selectedItem.rot + deg) % 360;
+    const newRot = (selectedItem.rot + deg) % 360;
+    const itemW = selectedItem.baseW * selectedItem.scaleX;
+    const itemD = selectedItem.baseD * selectedItem.scaleZ;
+    const rb = (focusedRoomId && isolateFocusedRoom && U.roomBounds[focusedRoomId]) ? U.roomBounds[focusedRoomId] : null;
+    if (!isPlacementValid(selectedItem.x, selectedItem.z, itemW, itemD, newRot, rb, 0.004)) {
+      const nudged = findNearestValidPos(selectedItem.x, selectedItem.z, itemW, itemD, newRot, 1.4, rb);
+      if (!nudged) {
+        flashSelRingBlocked();
+        showToast('벽과 겹쳐 회전할 수 없습니다 · 넓은 공간으로 이동 후 회전하세요');
+        return;
+      }
+      selectedItem.x = nudged.x; selectedItem.z = nudged.z;
+      selectedItem.mesh.position.x = px(nudged.x); selectedItem.mesh.position.z = pz(nudged.z);
+    }
+    selectedItem.rot = newRot;
     selectedItem.mesh.rotation.y = (selectedItem.rot * Math.PI) / 180;
-    updateSelectedDimsText(); saveLayoutToStorage();
+    updateSelectionRing(); updateSelectedDimsText(); saveLayoutToStorage();
+    if (flatMode) renderFlatBlueprint();
   }
   function deleteSelected() {
     if (!selectedItem) return;
@@ -2792,6 +3026,7 @@
     furnitureGroup.remove(selectedItem.mesh);
     placedItems = placedItems.filter((it) => it.id !== selectedItem.id);
     selectFurniture(null); updateItemCount(); saveLayoutToStorage();
+    if (flatMode) renderFlatBlueprint();
     showToast(`'${name}' 삭제됨`);
   }
 
@@ -2801,43 +3036,89 @@
   document.getElementById('btnDeselect').addEventListener('click', () => selectFurniture(null));
   document.getElementById('btnDuplicate').addEventListener('click', () => {
     if (!selectedItem) return;
+    const itemW = selectedItem.baseW * selectedItem.scaleX;
+    const itemD = selectedItem.baseD * selectedItem.scaleZ;
+    const rb = (focusedRoomId && isolateFocusedRoom && U.roomBounds[focusedRoomId]) ? U.roomBounds[focusedRoomId] : null;
+    const offsets = [[0.45, 0.45], [-0.45, 0.45], [0.45, -0.45], [-0.45, -0.45], [0.6, 0], [-0.6, 0], [0, 0.6], [0, -0.6]];
+    let pos = null;
+    for (const [ox, oz] of offsets) {
+      if (isPlacementValid(selectedItem.x + ox, selectedItem.z + oz, itemW, itemD, selectedItem.rot, rb, 0.004)) {
+        pos = { x: selectedItem.x + ox, z: selectedItem.z + oz };
+        break;
+      }
+    }
+    if (!pos) pos = findNearestValidPos(selectedItem.x + 0.35, selectedItem.z + 0.35, itemW, itemD, selectedItem.rot, 2.2, rb) || { x: selectedItem.x, z: selectedItem.z };
     addFurnitureItem({
       type: selectedItem.type, name: selectedItem.name,
-      x: Math.min(U.bounds[2] - 0.5, selectedItem.x + 0.45), z: Math.min(U.bounds[3] - 0.5, selectedItem.z + 0.45),
+      x: pos.x, z: pos.z,
       rot: selectedItem.rot, scaleX: selectedItem.scaleX, scaleZ: selectedItem.scaleZ, color: selectedItem.color
     }, true);
     saveLayoutToStorage(); showToast('가구가 복제되었습니다');
   });
 
+  function applySelectedScale(newScaleX, newScaleZ) {
+    if (!selectedItem) return false;
+    const itemW = selectedItem.baseW * newScaleX;
+    const itemD = selectedItem.baseD * newScaleZ;
+    const rb = (focusedRoomId && isolateFocusedRoom && U.roomBounds[focusedRoomId]) ? U.roomBounds[focusedRoomId] : null;
+    if (!isPlacementValid(selectedItem.x, selectedItem.z, itemW, itemD, selectedItem.rot, rb, 0.004)) {
+      const nudged = findNearestValidPos(selectedItem.x, selectedItem.z, itemW, itemD, selectedItem.rot, 1.2, rb);
+      if (!nudged) {
+        flashSelRingBlocked();
+        showToast('벽과 겹쳐 크기를 더 키울 수 없습니다');
+        return false;
+      }
+      selectedItem.x = nudged.x; selectedItem.z = nudged.z;
+      selectedItem.mesh.position.x = px(nudged.x); selectedItem.mesh.position.z = pz(nudged.z);
+    }
+    selectedItem.scaleX = newScaleX; selectedItem.scaleZ = newScaleZ;
+    selectedItem.mesh.scale.x = newScaleX; selectedItem.mesh.scale.z = newScaleZ;
+    updateSelectedDimsText(); updateSelectionRing(); saveLayoutToStorage();
+    if (flatMode) renderFlatBlueprint();
+    return true;
+  }
+
   document.getElementById('sliderScaleX').addEventListener('input', (e) => {
     if (!selectedItem) return;
-    selectedItem.scaleX = Number(e.target.value) / 100; selectedItem.mesh.scale.x = selectedItem.scaleX;
-    document.getElementById('valScaleX').textContent = `${e.target.value}%`;
-    updateSelectedDimsText(); updateSelectionRing(); saveLayoutToStorage();
+    if (applySelectedScale(Number(e.target.value) / 100, selectedItem.scaleZ)) {
+      document.getElementById('valScaleX').textContent = `${e.target.value}%`;
+    } else {
+      const pct = Math.round(selectedItem.scaleX * 100);
+      e.target.value = Math.max(40, Math.min(200, pct));
+      document.getElementById('valScaleX').textContent = `${pct}%`;
+    }
   });
   document.getElementById('sliderScaleZ').addEventListener('input', (e) => {
     if (!selectedItem) return;
-    selectedItem.scaleZ = Number(e.target.value) / 100; selectedItem.mesh.scale.z = selectedItem.scaleZ;
-    document.getElementById('valScaleZ').textContent = `${e.target.value}%`;
-    updateSelectedDimsText(); updateSelectionRing(); saveLayoutToStorage();
+    if (applySelectedScale(selectedItem.scaleX, Number(e.target.value) / 100)) {
+      document.getElementById('valScaleZ').textContent = `${e.target.value}%`;
+    } else {
+      const pct = Math.round(selectedItem.scaleZ * 100);
+      e.target.value = Math.max(40, Math.min(200, pct));
+      document.getElementById('valScaleZ').textContent = `${pct}%`;
+    }
   });
   document.getElementById('inputWidthCm').addEventListener('change', (e) => {
     if (!selectedItem) return;
     const cm = Math.max(20, Math.min(500, Number(e.target.value) || Math.round(selectedItem.baseW * 100)));
-    selectedItem.scaleX = cm / (selectedItem.baseW * 100); selectedItem.mesh.scale.x = selectedItem.scaleX;
-    const pct = Math.round(selectedItem.scaleX * 100);
-    document.getElementById('sliderScaleX').value = Math.max(40, Math.min(200, pct));
-    document.getElementById('valScaleX').textContent = `${pct}%`;
-    updateSelectedDimsText(); updateSelectionRing(); saveLayoutToStorage();
+    if (applySelectedScale(cm / (selectedItem.baseW * 100), selectedItem.scaleZ)) {
+      const pct = Math.round(selectedItem.scaleX * 100);
+      document.getElementById('sliderScaleX').value = Math.max(40, Math.min(200, pct));
+      document.getElementById('valScaleX').textContent = `${pct}%`;
+    } else {
+      e.target.value = Math.round(selectedItem.baseW * selectedItem.scaleX * 100);
+    }
   });
   document.getElementById('inputDepthCm').addEventListener('change', (e) => {
     if (!selectedItem) return;
     const cm = Math.max(20, Math.min(400, Number(e.target.value) || Math.round(selectedItem.baseD * 100)));
-    selectedItem.scaleZ = cm / (selectedItem.baseD * 100); selectedItem.mesh.scale.z = selectedItem.scaleZ;
-    const pct = Math.round(selectedItem.scaleZ * 100);
-    document.getElementById('sliderScaleZ').value = Math.max(40, Math.min(200, pct));
-    document.getElementById('valScaleZ').textContent = `${pct}%`;
-    updateSelectedDimsText(); updateSelectionRing(); saveLayoutToStorage();
+    if (applySelectedScale(selectedItem.scaleX, cm / (selectedItem.baseD * 100))) {
+      const pct = Math.round(selectedItem.scaleZ * 100);
+      document.getElementById('sliderScaleZ').value = Math.max(40, Math.min(200, pct));
+      document.getElementById('valScaleZ').textContent = `${pct}%`;
+    } else {
+      e.target.value = Math.round(selectedItem.baseD * selectedItem.scaleZ * 100);
+    }
   });
 
   // Type Tab Buttons
