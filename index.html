@@ -1527,6 +1527,8 @@
 
     if (on) {
       if (blueprintActive) setBlueprintMode(false);
+      selectFurniture(null);
+      canvas.classList.remove('hover-item');
       if (viewMode === 'top' || viewMode === 'cutaway') applyViewMode('full');
       scene.environment = createStudioEnvMap();
       scene.background = new THREE.Color(0xe6eef6);
@@ -2211,7 +2213,7 @@
       return;
     }
     if (e.button === 0 && !e.shiftKey) {
-      if (furnitureVisible) {
+      if (furnitureVisible && !photorealMode) {
         const hit = pickFurniture(e.clientX, e.clientY);
         if (hit && hit.mesh.visible) {
           selectFurniture(hit); draggingItem = hit; pointerState = 'dragItem'; canvas.classList.add('dragging-item');
@@ -2273,7 +2275,8 @@
       if (raycaster.ray.intersectPlane(floorPlane, dragIntersect)) updateMeasurePreview(dragIntersect.clone());
       return;
     }
-    if (viewMode !== 'fp' && !measureMode) canvas.classList.toggle('hover-item', !!pickFurniture(e.clientX, e.clientY));
+    if (viewMode !== 'fp' && !measureMode && !photorealMode) canvas.classList.toggle('hover-item', !!pickFurniture(e.clientX, e.clientY));
+    else canvas.classList.remove('hover-item');
   });
 
   function onPointerEnd(e) {
