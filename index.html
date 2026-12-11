@@ -2423,7 +2423,7 @@
   }
 
   let activeCat = 'all', furnSearchQuery = '';
-  const collapsedCats = new Set();
+  const collapsedCats = new Set(CATALOG_CATEGORIES.filter((c) => c.id !== 'all').map((c) => c.id));
 
   function renderCategoryPills() {
     const bar = document.getElementById('catFilterBar'); bar.innerHTML = '';
