@@ -2025,10 +2025,7 @@
     renderFlatBlueprint();
   });
   document.getElementById('btnFlatFurn').addEventListener('click', () => {
-    flatShowFurn = !flatShowFurn;
-    const b = document.getElementById('btnFlatFurn');
-    b.classList.toggle('bg-blue-600/80', flatShowFurn); b.classList.toggle('bg-slate-700', !flatShowFurn);
-    renderFlatBlueprint();
+    setFurnitureVisible(!furnitureVisible);
   });
   document.getElementById('btnFlatOpenings').addEventListener('click', () => {
     flatShowOpenings = !flatShowOpenings;
@@ -2050,11 +2047,20 @@
   }
 
   function setFurnitureVisible(vis) {
-    furnitureVisible = vis; furnitureGroup.visible = vis;
+    furnitureVisible = vis;
+    flatShowFurn = vis;
+    furnitureGroup.visible = vis;
     if (!vis) selectFurniture(null);
     const btn = document.getElementById('btnToggleFurniture');
     document.getElementById('furnVisLabel').textContent = vis ? '가구숨김' : '가구보임';
     btn.classList.toggle('bg-sky-600/35', !vis); btn.classList.toggle('border-sky-400/60', !vis);
+    const fb = document.getElementById('btnFlatFurn');
+    if (fb) {
+      fb.textContent = vis ? '가구 표시' : '가구 숨김됨';
+      fb.classList.toggle('bg-blue-600/80', vis);
+      fb.classList.toggle('bg-slate-700', !vis);
+    }
+    if (flatMode) renderFlatBlueprint();
     showToast(vis ? '가구를 다시 표시합니다' : '모든 가구를 숨겼습니다 (구조만 보기)');
   }
 
